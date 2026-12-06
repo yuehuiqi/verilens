@@ -97,8 +97,13 @@ def md_to_html(md_text: str) -> str:
         if m_img:
             alt = html.escape(m_img.group(1))
             src = m_img.group(2).strip()
-            abs_src = (ROOT / src).resolve() if not src.startswith(("http://", "https://", "/")) else Path(src)
-            src_url = abs_src.as_uri() if abs_src.exists() else src
+            if src.startswith(("http://", "https://")):
+                src_url = src
+            else:
+                cand = (MD_PATH.parent / src).resolve()
+                if not cand.exists():
+                    cand = (ROOT / src).resolve()
+                src_url = cand.as_uri() if cand.exists() else src
             cls = "fig arch" if "architecture" in src else "fig"
             out.append(f'<figure class="{cls}"><img src="{src_url}" alt="{alt}"><figcaption>{alt}</figcaption></figure>')
             i += 1
