@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+*.log
+*.pem
+*.key
+.DS_Store
+.pytest_cache/
+.claude/
+# 官方 Skill 与 IP 素材不随仓库分发
+assets/
+# 内部筹备材料
+docs/00-方案.md
+docs/赛事笔记.md
+submission/提交清单.md
+submission/路演脚本.md
+submission/演示视频脚本.md
+submission/仓库README.md

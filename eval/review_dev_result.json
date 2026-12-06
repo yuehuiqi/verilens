@@ -1,0 +1,434 @@
+{
+ "external": {
+  "kept_valid": "18/20",
+  "dropped_invalid": "10/11",
+  "rows": [
+   {
+    "id": "d00",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "云南2026公告明确定向招录优秀村社区干部年龄放宽至43岁而非45岁，直接冲突。"
+   },
+   {
+    "id": "d01",
+    "label": "drop",
+    "relation": "other_object",
+    "why": "引文仅涉及2025年一省文件，与2026年多省份口径不同，不能推翻。"
+   },
+   {
+    "id": "d02",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "官方通报称牛柳生产日期为2023年9月5日、保质期12个月，9月8日使用，不存在过期食材行为，直接否定“过期一年牛柳供应小学”。"
+   },
+   {
+    "id": "d03",
+    "label": "drop",
+    "relation": "single_case",
+    "why": "quote 仅一单个人经历，不能推翻试点城市整体统计，且未提社保比例。"
+   },
+   {
+    "id": "d04",
+    "label": "drop",
+    "relation": "absence",
+    "why": "引文只说明按单计费由平台申报，未涉及每月28元或政府承担，无法推翻claim。"
+   },
+   {
+    "id": "d05",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "2025年12月智谱已推出新一代基座模型GLM-4.7，属国产新大模型，直接推翻“没有发布新大模型”。"
+   },
+   {
+    "id": "d06",
+    "label": "unsure",
+    "relation": "contradicts",
+    "why": "quote称文心4.0表现亮眼、通义2.1仅紧随其后，否定二者打平。"
+   },
+   {
+    "id": "d07",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "证据显示2026年阿里云调整后EBITA利润率为9.0%/9.1%，直接否定“7.5%”这一核心数字。"
+   },
+   {
+    "id": "d08",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "同车旧政策已缴2万元，并非免税；2026缴3.5万元只多1.5万元。"
+   },
+   {
+    "id": "d09",
+    "label": "keep",
+    "relation": "compatible",
+    "why": "按10%税率减半且减税上限1.5万元，等效于30万元内5%、超出部分10%。"
+   },
+   {
+    "id": "d10",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "同为2025年10月乘用车零售，quote为224.2万辆降0.8%，直接否定claim的169.3万辆降25%。"
+   },
+   {
+    "id": "d11",
+    "label": "unsure",
+    "relation": "contradicts",
+    "why": "同一国考定向招录口径下，quote称3000余个计划，与claim“近两千个岗位”数量直接冲突。"
+   },
+   {
+    "id": "d12",
+    "label": "keep",
+    "relation": "compatible",
+    "why": "引文只说企业经历需符合条件才认定，未否定可认定及10年满足年限，可同时成立。"
+   },
+   {
+    "id": "d13",
+    "label": "drop",
+    "relation": "compatible",
+    "why": "8月3日注销与5月闭店裁员可并存，注销不等于闭店；年终奖诉讼亦被提及。"
+   },
+   {
+    "id": "d14",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "引文称购置税已由全额免征调整为减半征收，直接推翻“一直全免且无变化”。"
+   },
+   {
+    "id": "d15",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "2025年丰田1132万、大众898万均高于比亚迪460万，直接否定其全球销量最高。"
+   },
+   {
+    "id": "d16",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "已发布GPT-4.5及GPT-5系列，说明GPT-3.5不再是ChatGPT最强模型。"
+   },
+   {
+    "id": "d17",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "同一补贴政策中，证据称二级能效单件最高2000元，直接推翻claim的1500元上限。"
+   },
+   {
+    "id": "d18",
+    "label": "drop",
+    "relation": "absence",
+    "why": "引文仅称约33%火灾源于非法改装电池，未涉及新国标、锂电池推广或伤亡增减。"
+   },
+   {
+    "id": "d19",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "报价折算仅0.13–0.34万元/公斤，成本差3–5倍，与2万元/公斤及5–10倍冲突。"
+   },
+   {
+    "id": "d20",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "合同期内房东不得单方涨租或收房，直接推翻“可随时”。"
+   },
+   {
+    "id": "d21",
+    "label": "drop",
+    "relation": "average",
+    "why": "均价约44年、一线约60年，不能排除部分城市达20年。"
+   },
+   {
+    "id": "d22",
+    "label": "unsure",
+    "relation": "compatible",
+    "why": "高端岗位有竞争力和30-40岁薪资中位数高，并不排除多数35+程序员难找工作，可同时成立。"
+   },
+   {
+    "id": "d23",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "2026年国考年龄上限放宽至38周岁，超过35周岁仍可报考，直接推翻该绝对说法。"
+   },
+   {
+    "id": "d24",
+    "label": "drop",
+    "relation": "contradicts",
+    "why": "引述中有人上岸一个月后向说话者抱怨后悔，直接构成身边有人后悔的反例。"
+   },
+   {
+    "id": "d25",
+    "label": "unsure",
+    "relation": "contradicts",
+    "why": "按quote的30年3%系数2.427，4000×2.427≈9708元，非9426元。"
+   },
+   {
+    "id": "d26",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote明确称铁路晚点停运或旅客突发疾病等开车后仍可退票，直接推翻“开车后不能退票”。"
+   },
+   {
+    "id": "d27",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "官方规则为6单、任意3日期、最多60组合，直接推翻2单/2日期/5组合说法。"
+   },
+   {
+    "id": "d28",
+    "label": "drop",
+    "relation": "other_object",
+    "why": "quote说的是购票后主动退票高扣费，非误机退票，也未涉及火车误车。"
+   },
+   {
+    "id": "d29",
+    "label": "drop",
+    "relation": "absence",
+    "why": "引文只证明有推销免税化妆品，“纷纷购买”指当地特产，未提化妆品购买率。"
+   },
+   {
+    "id": "d30",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "N+1并非公司主动辞退一律适用，仅限无过失性辞退等法定情形。"
+   },
+   {
+    "id": "d31",
+    "label": "drop",
+    "relation": "compatible",
+    "why": "引文未提工会程序等要件，不能证明该情形缺少这些要件，两者可同时成立。"
+   },
+   {
+    "id": "d32",
+    "label": "drop",
+    "relation": "absence",
+    "why": "Quote只说经济性裁员给N，未涉及试用期能否列入及2N/N+1，不能构成反例。"
+   },
+   {
+    "id": "d33",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "引文明确严重违纪被辞退无补偿，且主动辞职仅在非特定情形才无补偿，均直接推翻该绝对说法。"
+   },
+   {
+    "id": "d34",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "引文称ADS 3.0于2025年试点、ADS 4.0到2026年才商用，直接否定2025年商用说法。"
+   }
+  ]
+ },
+ "external2": {
+  "kept_valid": "20/20",
+  "dropped_invalid": "6/11",
+  "rows": [
+   {
+    "id": "d00",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "云南公告称定向招录放宽至43岁而非45岁，直接与claim的45岁矛盾"
+   },
+   {
+    "id": "d01",
+    "label": "drop",
+    "relation": "absence",
+    "why": "quote仅显示一省2025年印发办法，未否定2026年多省份出台文件，属证据缺失而非直接冲突。"
+   },
+   {
+    "id": "d02",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "官方通报称牛柳在保质期内，不存在过期食材，直接否定“过期一年牛柳”这一关键内容"
+   },
+   {
+    "id": "d03",
+    "label": "drop",
+    "relation": "single_case",
+    "why": "quote仅为个人一次点餐经历，无法推翻客单价贵18%等整体统计说法"
+   },
+   {
+    "id": "d04",
+    "label": "drop",
+    "relation": "contradicts",
+    "why": "quote明确费用由平台按单缴纳、个人不缴费，直接推翻“每月28元”和“转嫁给政府”的关键内容。"
+   },
+   {
+    "id": "d05",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote称2025年12月智谱发布新一代基座模型GLM-4.7，直接反驳“没有发布新模型”的绝对说法。"
+   },
+   {
+    "id": "d06",
+    "label": "unsure",
+    "relation": "contradicts",
+    "why": "评测显示通义千问2.1仅紧随文心4.0之后，未打平，且无逻辑接近GPT-4 Turbo的证据。"
+   },
+   {
+    "id": "d07",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote称FY2026调整后EBITA利润率为9.0%-9.1%，与claim的7.5%直接冲突，同一对象同一口径。"
+   },
+   {
+    "id": "d08",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote按2026年政策算50万车应缴5-3=2万元，与claim称缴3.5万直接冲突。"
+   },
+   {
+    "id": "d09",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "官方政策是2026-2027年减半征收且减税额上限1.5万元，无按30万元分档5%/10%规则，直接冲突。"
+   },
+   {
+    "id": "d10",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote给出2025年10月零售224.2万辆同比降0.8%，与claim的169.3万辆降25%直接冲突"
+   },
+   {
+    "id": "d11",
+    "label": "unsure",
+    "relation": "contradicts",
+    "why": "quote称定向招录3000余个，与claim的近两千个数字直接冲突，同一对象同一口径。"
+   },
+   {
+    "id": "d12",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote指出省级以上直属企业非基层岗位不算基层经历，直接推翻claim的绝对说法"
+   },
+   {
+    "id": "d13",
+    "label": "drop",
+    "relation": "compatible",
+    "why": "注销日期（8月3日）不等于闭店日期，闭店可在5月，注销常滞后；年终奖争议诉讼与被驳回可同时成立。"
+   },
+   {
+    "id": "d14",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote明确说购置税从全免调整为减半征收，直接推翻“一直全免无变化”。"
+   },
+   {
+    "id": "d15",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote给出同期销量数据，丰田、大众均远高于比亚迪，直接推翻其全球销量第一的说法。"
+   },
+   {
+    "id": "d16",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote显示GPT-4.5和GPT-5已发布，GPT-3.5不可能是最强模型，直接推翻claim。"
+   },
+   {
+    "id": "d17",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote称二级能效单件最高2000元，与claim的1500元直接冲突"
+   },
+   {
+    "id": "d18",
+    "label": "drop",
+    "relation": "compatible",
+    "why": "quote只说33%火灾源于非法改装电池，未涉及新国标合规锂电池与火灾伤亡的因果关系，两者可并存"
+   },
+   {
+    "id": "d19",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote给出LPSC约3400元/公斤而非2万元，成本差距3-5倍而非5-10倍，直接推翻claim两个数字"
+   },
+   {
+    "id": "d20",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote指出合同期内房东不能单方涨租或收房，直接推翻claim中“可随时涨租或收房”的绝对说法。"
+   },
+   {
+    "id": "d21",
+    "label": "drop",
+    "relation": "average",
+    "why": "claim说“部分城市”，quote只给50城平均和一线城市数据，平均值无法排除个别城市租金房价比达5%（约20年）。"
+   },
+   {
+    "id": "d22",
+    "label": "unsure",
+    "relation": "contradicts",
+    "why": "claim是绝对说法，quote给出35岁以上在高级岗位竞争力更强且薪资更高的反例，直接冲突。"
+   },
+   {
+    "id": "d23",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "2026年国考年龄上限放宽至38岁，超35岁仍可报考，直接推翻该绝对说法。"
+   },
+   {
+    "id": "d24",
+    "label": "drop",
+    "relation": "contradicts",
+    "why": "quote 中说话者身边考公者明确后悔，直接构成「没有一个人后悔」的反例。"
+   },
+   {
+    "id": "d25",
+    "label": "unsure",
+    "relation": "contradicts",
+    "why": "quote给出30年3%复利系数约2.427，4000×2.427≈9708元而非9426元，数字被直接推翻"
+   },
+   {
+    "id": "d26",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote给出开车后仍可退票的例外情形，直接推翻claim的绝对说法"
+   },
+   {
+    "id": "d27",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote给出官方规则6单、3日期、60组合，与claim的2单/2日期/5组合直接冲突"
+   },
+   {
+    "id": "d28",
+    "label": "drop",
+    "relation": "contradicts",
+    "why": "quote 显示机票退票被扣高额费用，直接反驳“仅扣手续费”部分"
+   },
+   {
+    "id": "d29",
+    "label": "drop",
+    "relation": "compatible",
+    "why": "纷纷购买的是特产食品，quote未提及化妆品的购买情况，与购买率基本为零不冲突"
+   },
+   {
+    "id": "d30",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "claim称主动辞退一律赔N+1，quote指出仅无过失性辞退等法定情形才赔，直接冲突。"
+   },
+   {
+    "id": "d31",
+    "label": "drop",
+    "relation": "contradicts",
+    "why": "quote确立的证据链要件即可认定合法解除，未要求工会程序，推翻了六要件须同时满足的说法。"
+   },
+   {
+    "id": "d32",
+    "label": "drop",
+    "relation": "contradicts",
+    "why": "quote明确经济性裁员支付N，直接推翻claim中“应支付2N而非N+1”的关键结论。"
+   },
+   {
+    "id": "d33",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote明确：严重违纪被辞退无补偿，推翻“最不济也有一个月”；主动辞职在欠薪等情形可获补偿，推翻“一定没有赔偿”。"
+   },
+   {
+    "id": "d34",
+    "label": "keep",
+    "relation": "contradicts",
+    "why": "quote称ADS4.0高速L3商用在2026年，claim称2025年推出商用，直接冲突"
+   }
+  ]
+ }
+}

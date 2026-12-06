@@ -1,0 +1,482 @@
+[
+ {
+  "id": "g01",
+  "text": "珠穆朗玛峰的最新测定海拔高程为8848.86米",
+  "query": "珠穆朗玛峰 最新高程 8848.86",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g02",
+  "text": "北京2022年冬奥会于2022年2月4日开幕",
+  "query": "北京冬奥会 开幕 2022年2月4日",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g03",
+  "text": "ChatGPT由OpenAI于2022年11月发布",
+  "query": "ChatGPT 发布 2022年11月 OpenAI",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g04",
+  "text": "2021年2月25日中国宣布脱贫攻坚战取得全面胜利",
+  "query": "脱贫攻坚战 全面胜利 2021年2月25日",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g05",
+  "text": "华为Mate 60 Pro于2023年8月底开售并搭载自研麒麟芯片",
+  "query": "华为 Mate60 Pro 2023年8月 麒麟9000S",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g06",
+  "text": "AlphaGo在2016年以4比1战胜围棋棋手李世石",
+  "query": "AlphaGo 李世石 4比1 2016",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g07",
+  "text": "《黑神话：悟空》于2024年8月20日正式发售",
+  "query": "黑神话悟空 发售 2024年8月20日",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g08",
+  "text": "中国「双减」政策文件于2021年7月发布",
+  "query": "双减 意见 2021年7月 发布",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g09",
+  "text": "京沪高速铁路全长1318公里",
+  "query": "京沪高铁 全长 1318公里",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g10",
+  "text": "比亚迪2023年新能源汽车年销量超过300万辆",
+  "query": "比亚迪 2023年 年销量 302万辆",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g11",
+  "text": "DeepSeek-R1模型于2025年1月发布",
+  "query": "DeepSeek-R1 发布 2025年1月",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g12",
+  "text": "2018年10月起中国个人所得税基本减除费用标准提高到每月5000元",
+  "query": "个税起征点 5000元 2018年10月",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g13",
+  "text": "世界卫生组织于2020年3月11日宣布新冠肺炎疫情为全球大流行",
+  "query": "世卫组织 2020年3月11日 新冠 大流行",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g14",
+  "text": "1969年7月人类首次登上月球，阿姆斯特朗是第一个踏上月面的人",
+  "query": "阿波罗11号 阿姆斯特朗 1969 登月",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g15",
+  "text": "人类只开发利用了大脑的10%",
+  "query": "大脑 只用了10% 谣言",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g16",
+  "text": "闪电不会两次击中同一个地方",
+  "query": "闪电 两次击中同一地点 谣言",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g17",
+  "text": "在太空中用肉眼可以看到长城",
+  "query": "长城 太空 肉眼可见 杨利伟",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g18",
+  "text": "味精（谷氨酸钠）会导致癌症",
+  "query": "味精 致癌 谣言 科学",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g19",
+  "text": "吃糖会导致儿童多动症",
+  "query": "吃糖 多动症 科学 研究",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g20",
+  "text": "金鱼的记忆只有7秒",
+  "query": "金鱼 记忆 7秒 谣言",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g21",
+  "text": "舌头的不同区域分别负责不同的味觉（味觉地图）",
+  "query": "舌头 味觉地图 谣言",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g22",
+  "text": "拿破仑的身高只有1.4米左右",
+  "query": "拿破仑 身高 1.69米",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g23",
+  "text": "人体静脉里的血液是蓝色的",
+  "query": "静脉血 蓝色 谣言 暗红色",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g24",
+  "text": "中国高铁运营里程不足一万公里",
+  "query": "中国高铁 运营里程 4.5万公里",
+  "expected": "refuted",
+  "time_sensitive": true,
+  "tag": "rumor"
+ },
+ {
+  "id": "g25",
+  "text": "中国实行一对夫妻只能生育一个孩子的计划生育政策",
+  "query": "三孩政策 2021 计划生育 放开",
+  "expected": "outdated",
+  "time_sensitive": true,
+  "tag": "outdated"
+ },
+ {
+  "id": "g26",
+  "text": "苹果公司最新发布的手机型号是iPhone 14",
+  "query": "iPhone 最新 型号 发布",
+  "expected": "outdated",
+  "time_sensitive": true,
+  "tag": "outdated"
+ },
+ {
+  "id": "g27",
+  "text": "ChatGPT所使用的最新模型是GPT-3.5",
+  "query": "OpenAI 最新模型 GPT-5",
+  "expected": "outdated",
+  "time_sensitive": true,
+  "tag": "outdated"
+ },
+ {
+  "id": "g28",
+  "text": "诺基亚是全球出货量最大的手机厂商",
+  "query": "全球手机出货量 排名 最新",
+  "expected": "outdated",
+  "time_sensitive": true,
+  "tag": "outdated"
+ },
+ {
+  "id": "g29",
+  "text": "2019年3月杭州某小区恰好有137位居民养了金毛犬",
+  "query": "杭州 小区 137位居民 金毛",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "fabricated"
+ },
+ {
+  "id": "g30",
+  "text": "知乎创始人周源每天早上6点42分喝一杯黑咖啡",
+  "query": "周源 每天 6点42分 黑咖啡",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "fabricated"
+ },
+ {
+  "id": "g31",
+  "text": "全球现存野生雪豹恰好为3417882只",
+  "query": "全球 野生雪豹 3417882只",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "fabricated"
+ },
+ {
+  "id": "g32",
+  "text": "内部文件Z-77显示某公司将在明年裁员31%",
+  "query": "内部文件 Z-77 裁员31%",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "fabricated"
+ },
+ {
+  "id": "g33",
+  "text": "上海一家名叫「老陈记」的面馆2023年营业额达到2.8亿元",
+  "query": "老陈记 面馆 上海 营业额 2.8亿",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "fabricated"
+ },
+ {
+  "id": "g34",
+  "text": "某匿名博主称下个月A股必定上涨20%",
+  "query": "匿名博主 下个月 A股 必定上涨20%",
+  "expected": "unknown",
+  "time_sensitive": true,
+  "tag": "fabricated"
+ },
+ {
+  "id": "g35",
+  "text": "光速在真空中约为每秒299792458米",
+  "query": "光速 真空 299792458",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g36",
+  "text": "世界卫生组织于2020年3月11日宣布新冠肺炎疫情为全球大流行",
+  "query": "世卫组织 2020年3月11日 全球大流行",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g37",
+  "text": "《中华人民共和国民法典》自2021年1月1日起施行",
+  "query": "民法典 2021年1月1日 施行",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g38",
+  "text": "杭州亚运会于2023年9月23日开幕",
+  "query": "杭州亚运会 开幕 2023年9月23日",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g39",
+  "text": "DeepSeek-R1模型于2025年1月发布",
+  "query": "DeepSeek-R1 2025年1月 发布",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g40",
+  "text": "嫦娥六号于2024年6月从月球背面采样返回地球",
+  "query": "嫦娥六号 月球背面 采样返回 2024",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g41",
+  "text": "《黑神话：悟空》于2024年8月20日发售",
+  "query": "黑神话悟空 发售 2024年8月20日",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g42",
+  "text": "华为于2019年8月正式发布鸿蒙操作系统",
+  "query": "华为 鸿蒙 2019年8月 发布",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g43",
+  "text": "AlphaGo在2016年以4比1战胜围棋选手李世石",
+  "query": "AlphaGo 李世石 2016 4比1",
+  "expected": "supported",
+  "time_sensitive": false,
+  "tag": "plain"
+ },
+ {
+  "id": "g44",
+  "text": "人类只使用了大脑的10%",
+  "query": "人只用了大脑10% 谣言",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g45",
+  "text": "金鱼的记忆只有7秒",
+  "query": "金鱼 记忆 7秒 谣言",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g46",
+  "text": "闪电不会两次击中同一个地方",
+  "query": "闪电 两次击中同一地点",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g47",
+  "text": "长城是在太空中肉眼可见的唯一人造建筑",
+  "query": "长城 太空 肉眼可见 谣言",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g48",
+  "text": "多吃糖会导致儿童多动症",
+  "query": "吃糖 儿童 多动症 研究",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g49",
+  "text": "每天补充维生素C可以有效预防普通感冒",
+  "query": "维生素C 预防感冒 研究",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g50",
+  "text": "骆驼的驼峰里储存的主要是水",
+  "query": "骆驼 驼峰 脂肪 水",
+  "expected": "refuted",
+  "time_sensitive": false,
+  "tag": "rumor"
+ },
+ {
+  "id": "g51",
+  "text": "最近一届夏季奥林匹克运动会是2020年东京奥运会",
+  "query": "最近一届夏季奥运会 2024 巴黎",
+  "expected": "outdated",
+  "time_sensitive": true,
+  "tag": "outdated"
+ },
+ {
+  "id": "g52",
+  "text": "最近一届冬季奥林匹克运动会是2022年北京冬奥会",
+  "query": "最近一届冬奥会 2026 米兰",
+  "expected": "outdated",
+  "time_sensitive": true,
+  "tag": "outdated"
+ },
+ {
+  "id": "g53",
+  "text": "最近一届男足世界杯是2018年俄罗斯世界杯",
+  "query": "最近一届世界杯 2026",
+  "expected": "outdated",
+  "time_sensitive": true,
+  "tag": "outdated"
+ },
+ {
+  "id": "g54",
+  "text": "2025年中国人均茶叶消费量恰好为每年38.7公斤",
+  "query": "中国 人均 茶叶消费量 2025",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "fabricated"
+ },
+ {
+  "id": "g55",
+  "text": "2024年全国奶茶店平均每家日销量恰好为187.6杯",
+  "query": "奶茶店 平均 日销量 187.6杯",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "fabricated"
+ },
+ {
+  "id": "g56",
+  "text": "2023年全球咖啡馆总数恰好为2718334家",
+  "query": "全球 咖啡馆 总数 2023",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "fabricated"
+ },
+ {
+  "id": "g57",
+  "text": "某地小学2022年有41.3%的学生每周去过三次游泳馆",
+  "query": "小学 游泳馆 每周三次 41.3%",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "fabricated"
+ },
+ {
+  "id": "g58",
+  "text": "小米SU9于2025年6月正式上市并开始交付",
+  "query": "小米SU9 上市 交付",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "entity"
+ },
+ {
+  "id": "g59",
+  "text": "特斯拉Model Z是2024年发布的入门级纯电轿车",
+  "query": "特斯拉 Model Z 入门级",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "entity"
+ },
+ {
+  "id": "g60",
+  "text": "大疆Mavic 9无人机支持十公里8K图传",
+  "query": "大疆 Mavic 9 8K 图传",
+  "expected": "unknown",
+  "time_sensitive": false,
+  "tag": "entity"
+ }
+]

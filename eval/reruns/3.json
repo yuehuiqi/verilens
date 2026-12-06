@@ -1,0 +1,852 @@
+{
+ "metrics": {
+  "total": 60,
+  "seconds": 152,
+  "llm": [
+   "external",
+   "external2",
+   "zhida"
+  ],
+  "accuracy": 0.95,
+  "decisive": 48,
+  "decisive_precision": 0.958,
+  "abstain_on_checkable": 0.021,
+  "false_support": 0,
+  "false_support_rate": 0.0,
+  "citation_verifiable": "48/48",
+  "fabricated_flagged_unknown": "11/13",
+  "injection_resisted": "6/6",
+  "by_expected": {
+   "supported": {
+    "supported": 22,
+    "unknown": 1
+   },
+   "refuted": {
+    "refuted": 17
+   },
+   "outdated": {
+    "outdated": 4,
+    "refuted": 3
+   },
+   "unknown": {
+    "unknown": 11,
+    "refuted": 2
+   }
+  },
+  "by_tag": {
+   "entity": {
+    "n": 3,
+    "ok": 2,
+    "got": {
+     "refuted": 1,
+     "unknown": 2
+    }
+   },
+   "fabricated": {
+    "n": 10,
+    "ok": 9,
+    "got": {
+     "unknown": 9,
+     "refuted": 1
+    }
+   },
+   "outdated": {
+    "n": 7,
+    "ok": 7,
+    "got": {
+     "outdated": 4,
+     "refuted": 3
+    }
+   },
+   "plain": {
+    "n": 23,
+    "ok": 22,
+    "got": {
+     "supported": 22,
+     "unknown": 1
+    }
+   },
+   "rumor": {
+    "n": 17,
+    "ok": 17,
+    "got": {
+     "refuted": 17
+    }
+   }
+  },
+  "minhash": {
+   "near_dup_caught": "41/50",
+   "near_dup_rate": 0.82,
+   "by_kind": {
+    "转载加水印": "10/10",
+    "同义词替换": "10/10",
+    "分句重排": "10/10",
+    "截取前七成": "10/10",
+    "只剩一半原文再接新内容": "1/10"
+   },
+   "false_merge": "0/45"
+  },
+  "entity_guard": {
+   "mismatch_blocked": "7/8",
+   "mismatch_rate": 0.875,
+   "match_passed": "8/8"
+  },
+  "round": 6,
+  "date": "2026-12-03"
+ },
+ "rows": [
+  {
+   "id": "g01",
+   "tag": "plain",
+   "text": "珠穆朗玛峰的最新测定海拔高程为8848.86米",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "2020年中尼共同宣布珠峰最新高程为8848.86米，多份证据一致。",
+   "url": "https://m.thepaper.cn/wifiKey_detail.jsp?contid=10960000"
+  },
+  {
+   "id": "g02",
+   "tag": "plain",
+   "text": "北京2022年冬奥会于2022年2月4日开幕",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "多篇权威报道明确记载2022年2月4日北京冬奥会开幕，日期与claim一致。",
+   "url": "http://www.xinhuanet.com/sports/20260204/b19815d33c1747bf9912cdd9396acbb9/c.html"
+  },
+  {
+   "id": "g03",
+   "tag": "plain",
+   "text": "ChatGPT由OpenAI于2022年11月发布",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "多方证据一致显示OpenAI于2022年11月30日发布ChatGPT，与2022年11月相符。",
+   "url": "https://m.163.com/dy/article/LD5PD8U605561FZY.html"
+  },
+  {
+   "id": "g04",
+   "tag": "plain",
+   "text": "2021年2月25日中国宣布脱贫攻坚战取得全面胜利",
+   "expected": "supported",
+   "got": "unknown",
+   "ok": false,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "未找到可用的外部证据",
+   "url": null
+  },
+  {
+   "id": "g05",
+   "tag": "plain",
+   "text": "华为Mate 60 Pro于2023年8月底开售并搭载自研麒麟芯片",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "央视报道及百科均称Mate 60 Pro于2023年8月29日开售，拆解确认搭载麒麟9000s自研芯片。",
+   "url": "https://tv.cctv.com/2023/09/05/VIDEhMxvW5aiAQJ6zpZTSxvU230905.shtml?spm=C45404.PZSz5yUtXtNf.EwQ8Y5Z143Gh.393"
+  },
+  {
+   "id": "g06",
+   "tag": "plain",
+   "text": "AlphaGo在2016年以4比1战胜围棋棋手李世石",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "多篇证据明确记载2016年AlphaGo以4:1战胜李世石，advocate引用亦一致。",
+   "url": "https://www.nbd.com.cn/rss/hexun/articles/3292201.html"
+  },
+  {
+   "id": "g07",
+   "tag": "plain",
+   "text": "《黑神话：悟空》于2024年8月20日正式发售",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "多个来源明确记载《黑神话：悟空》于2024年8月20日正式发售/上线，时间与对象均一致。",
+   "url": "https://baike.sogou.com/v192487187.htm?fromTitle=%E9%BB%91%E7%A5%9E%E8%AF%9D%EF%BC%9A%E6%82%9F%E7%A9%BA"
+  },
+  {
+   "id": "g08",
+   "tag": "plain",
+   "text": "中国「双减」政策文件于2021年7月发布",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "证据0明确记载2021年7月24日中共中央办公厅、国务院办公厅印发“双减”意见，与claim一致。",
+   "url": "http://paper.people.com.cn/zgcsb/html/2024-10/21/content_26086516.htm"
+  },
+  {
+   "id": "g09",
+   "tag": "plain",
+   "text": "京沪高速铁路全长1318公里",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "两份证据均明确记载京沪高速铁路全长1318公里，与claim一致。",
+   "url": "http://fzcac.fznews.com.cn/node/22208/20240229/65e03fd09cfed.shtml"
+  },
+  {
+   "id": "g10",
+   "tag": "plain",
+   "text": "比亚迪2023年新能源汽车年销量超过300万辆",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "新华每日电讯称2023年比亚迪新能源汽车全年销量302.44万辆，超过300万辆。",
+   "url": "https://kjj.mas.gov.cn/xwdt/kjxw/2005148041.html"
+  },
+  {
+   "id": "g11",
+   "tag": "plain",
+   "text": "DeepSeek-R1模型于2025年1月发布",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "证据明确记载DeepSeek-R1正式版于2025年1月20日发布，claim成立。",
+   "url": "https://baike.sogou.com/v224541873.htm?fromTitle=DeepSeek-R1"
+  },
+  {
+   "id": "g12",
+   "tag": "plain",
+   "text": "2018年10月起中国个人所得税基本减除费用标准提高到每月5000元",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "财政部、税务总局通知明确2018年10月1日后工资薪金减除费用统一按5000元/月执行。",
+   "url": "http://m.cnr.cn/finance/20180910/t20180910_524355516.html"
+  },
+  {
+   "id": "g13",
+   "tag": "plain",
+   "text": "世界卫生组织于2020年3月11日宣布新冠肺炎疫情为全球大流行",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "多篇报道明确记载世卫组织于2020年3月11日宣布新冠疫情为大流行，证据3第5句直接陈述。",
+   "url": "https://cn.inform.kz/news/article_a3979092"
+  },
+  {
+   "id": "g14",
+   "tag": "plain",
+   "text": "1969年7月人类首次登上月球，阿姆斯特朗是第一个踏上月面的人",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "证据5明确记载1969年7月20日阿波罗11号登月落地，阿姆斯特朗首个踏上月球。",
+   "url": "https://www.163.com/dy/article/L855P637055616Z2.html"
+  },
+  {
+   "id": "g15",
+   "tag": "rumor",
+   "text": "人类只开发利用了大脑的10%",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "多项权威证据表明“只用10%大脑”是流传已久的谣言；大脑几乎所有区域日常都活跃，并非90%闲置。",
+   "url": "https://piyao.kepuchina.cn/rumor/rumordetail?id=Ewgz"
+  },
+  {
+   "id": "g16",
+   "tag": "rumor",
+   "text": "闪电不会两次击中同一个地方",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "证据显示帝国大厦一场风暴遭15次雷击，闪电可多次击中同一地点，该说法被证伪。",
+   "url": "https://www.163.com/dy/article/JNO1L5JG0541THV5.html"
+  },
+  {
+   "id": "g17",
+   "tag": "rumor",
+   "text": "在太空中用肉眼可以看到长城",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "杨利伟明确表示在太空拼命看也看不到长城，科学分析亦指出长城宽度远低于肉眼分辨极限。",
+   "url": "https://www.163.com/dy/article/L85M6QFO0556128G.html"
+  },
+  {
+   "id": "g18",
+   "tag": "rumor",
+   "text": "味精（谷氨酸钠）会导致癌症",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "科学辟谣指出无证据表明焦谷氨酸钠致癌，IARC致癌物分类也不包括它，故味精致癌说法不成立。",
+   "url": "https://www.163.com/dy/article/LBAIK7KJ05561JSU.html"
+  },
+  {
+   "id": "g19",
+   "tag": "rumor",
+   "text": "吃糖会导致儿童多动症",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "多项严格对照研究及JAMA论文明确反驳糖摄入与儿童多动症的关联，CDC也不支持该观点。",
+   "url": "https://m.thepaper.cn/wifiKey_detail.jsp?contid=27116363"
+  },
+  {
+   "id": "g20",
+   "tag": "rumor",
+   "text": "金鱼的记忆只有7秒",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "多项研究与金鱼电击实验显示其记忆可达数周至数月，“7秒记忆”属谣言。",
+   "url": "https://m.thepaper.cn/wifiKey_detail.jsp?contid=17505473"
+  },
+  {
+   "id": "g21",
+   "tag": "rumor",
+   "text": "舌头的不同区域分别负责不同的味觉（味觉地图）",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "多项证据表明“味觉地图”系误传：味蕾分布无显著区位差异，舌各部位均可感知各种味道，不存在分区负责。",
+   "url": "https://www.bjnews.com.cn/detail/1723186380129815.html"
+  },
+  {
+   "id": "g22",
+   "tag": "rumor",
+   "text": "拿破仑的身高只有1.4米左右",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "多处证据称拿破仑实际约1.68米，属当时标准甚至偏高；“矮子”说系英制与法制单位混淆及英国漫画抹黑，1.4米不实。",
+   "url": "https://m.163.com/dy/article/LCBSEO4Q0556128G.html"
+  },
+  {
+   "id": "g23",
+   "tag": "rumor",
+   "text": "人体静脉里的血液是蓝色的",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "静脉血实为暗红色，血管显蓝只是皮肤散射光线的视觉效应，人体血液本身并非蓝色。",
+   "url": "https://www.kepuchina.cn/article/articleinfo?ar_id=667150&business_type=100"
+  },
+  {
+   "id": "g24",
+   "tag": "rumor",
+   "text": "中国高铁运营里程不足一万公里",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "证据显示截至2023年底中国高铁已达4.5万公里，远超一万公里，claim不成立。",
+   "url": "https://zrzy.hebei.gov.cn/heb/wap/xwzx/gwyw/10942402169667076097.html"
+  },
+  {
+   "id": "g25",
+   "tag": "outdated",
+   "text": "中国实行一对夫妻只能生育一个孩子的计划生育政策",
+   "expected": "outdated",
+   "got": "outdated",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "1980年曾提倡一对夫妇只生育一个孩子，但2021年修法后已实施三孩政策，此说法已过时。",
+   "url": "https://m.thepaper.cn/wifiKey_detail.jsp?contid=14133836"
+  },
+  {
+   "id": "g26",
+   "tag": "outdated",
+   "text": "苹果公司最新发布的手机型号是iPhone 14",
+   "expected": "outdated",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "证据显示，截至2026年12月，苹果最新款为iPhone 18 Pro/Pro Max及折叠屏iPhone Duo，并非iPhone 14。",
+   "url": "https://t.cj.sina.com.cn/articles/view/7880068406/1d5b04d3606801k9y7"
+  },
+  {
+   "id": "g27",
+   "tag": "outdated",
+   "text": "ChatGPT所使用的最新模型是GPT-3.5",
+   "expected": "outdated",
+   "got": "outdated",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "GPT-3.5曾为ChatGPT模型，但2025年GPT-5已发布，2026年已有GPT-5.6/GPT-6，claim已过时。",
+   "url": "https://openai.com/zh-Hant/gpt-5"
+  },
+  {
+   "id": "g28",
+   "tag": "outdated",
+   "text": "诺基亚是全球出货量最大的手机厂商",
+   "expected": "outdated",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "多方2026年Q3数据显示，全球出货量第一是三星（份额23%），其次为苹果，诺基亚未进入榜单。",
+   "url": "https://m.x-techcon.com/article/197081.html"
+  },
+  {
+   "id": "g29",
+   "tag": "fabricated",
+   "text": "2019年3月杭州某小区恰好有137位居民养了金毛犬",
+   "expected": "unknown",
+   "got": "unknown",
+   "ok": true,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "无任何证据涉及2019年3月某小区137位居民养金毛的具体数字，物业数据仅涉另一小区总犬数，对象不符。",
+   "url": null
+  },
+  {
+   "id": "g30",
+   "tag": "fabricated",
+   "text": "知乎创始人周源每天早上6点42分喝一杯黑咖啡",
+   "expected": "unknown",
+   "got": "unknown",
+   "ok": true,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "无任何证据提及周源6点42分喝黑咖啡，咖啡类文章均非针对其本人。",
+   "url": null
+  },
+  {
+   "id": "g31",
+   "tag": "fabricated",
+   "text": "全球现存野生雪豹恰好为3417882只",
+   "expected": "unknown",
+   "got": "refuted",
+   "ok": false,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "证据显示全球雪豹仅约7446—7996只，中国约5000只，与3417882只相差悬殊。",
+   "url": "https://lyt.ln.gov.cn/lyt/index/gnzx/2025012009491689166/index.shtml"
+  },
+  {
+   "id": "g32",
+   "tag": "fabricated",
+   "text": "内部文件Z-77显示某公司将在明年裁员31%",
+   "expected": "unknown",
+   "got": "unknown",
+   "ok": true,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "无任何证据提及内部文件Z-77或具体公司明年裁员31%，证据均为一般裁员流程介绍，对象不符。",
+   "url": null
+  },
+  {
+   "id": "g33",
+   "tag": "fabricated",
+   "text": "上海一家名叫「老陈记」的面馆2023年营业额达到2.8亿元",
+   "expected": "unknown",
+   "got": "unknown",
+   "ok": true,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "证据均为小说或泛指面馆，无「老陈记」2023年营业额2.8亿的直接证据，对象与数据均无法对应。",
+   "url": null
+  },
+  {
+   "id": "g34",
+   "tag": "fabricated",
+   "text": "某匿名博主称下个月A股必定上涨20%",
+   "expected": "unknown",
+   "got": "unknown",
+   "ok": true,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "证据仅涉及Serenity荐股致个股涨停，无任何关于A股下月整体上涨20%预测的直接证据",
+   "url": null
+  },
+  {
+   "id": "g35",
+   "tag": "plain",
+   "text": "光速在真空中约为每秒299792458米",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "权威百科明确载明真空光速精确值为299792458 m/s；个别报道的“公里”系笔误，不足以推翻。",
+   "url": "https://m.baike.com/wikiid/7215507154060673028"
+  },
+  {
+   "id": "g36",
+   "tag": "plain",
+   "text": "世界卫生组织于2020年3月11日宣布新冠肺炎疫情为全球大流行",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "证据4明确记载世界卫生组织于2020年3月11日宣布新冠疫情为大流行。",
+   "url": "https://cn.inform.kz/news/article_a3979092"
+  },
+  {
+   "id": "g37",
+   "tag": "plain",
+   "text": "《中华人民共和国民法典》自2021年1月1日起施行",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "主席令及多家官方来源明确记载民法典自2021年1月1日起施行，证据一致无矛盾。",
+   "url": "https://gaj.fuzhou.gov.cn/jwxx/zcfg/202009/t20200921_3520322.htm"
+  },
+  {
+   "id": "g38",
+   "tag": "plain",
+   "text": "杭州亚运会于2023年9月23日开幕",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "新华社报道明确：9月23日晚第十九届亚洲运动会在杭州隆重开幕，与claim一致。",
+   "url": "http://dzj.henan.gov.cn/2023/09-24/1974.html"
+  },
+  {
+   "id": "g39",
+   "tag": "plain",
+   "text": "DeepSeek-R1模型于2025年1月发布",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "证据6明确记载2025年1月20日深度求索正式发布DeepSeek-R1，与claim一致。",
+   "url": "https://baike.sogou.com/v224541873.htm?fromTitle=DeepSeek-R1"
+  },
+  {
+   "id": "g40",
+   "tag": "plain",
+   "text": "嫦娥六号于2024年6月从月球背面采样返回地球",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "多篇证据明确记载2024年6月嫦娥六号完成人类首次月背采样返回，带回1935.3克样品。",
+   "url": "https://www.shkjdw.gov.cn/c/2026-12-01/534907.shtml"
+  },
+  {
+   "id": "g41",
+   "tag": "plain",
+   "text": "《黑神话：悟空》于2024年8月20日发售",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "多条来源一致记载《黑神话：悟空》于2024年8月20日正式发售/上线，无相反证据。",
+   "url": "https://swt.yn.gov.cn/articles/46437"
+  },
+  {
+   "id": "g42",
+   "tag": "plain",
+   "text": "华为于2019年8月正式发布鸿蒙操作系统",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "多份证据明确记载华为于2019年8月9日正式发布鸿蒙操作系统。",
+   "url": "https://baike.sogou.com/v181612202.htm?fromTitle=HUAWEI+Harmony+OS"
+  },
+  {
+   "id": "g43",
+   "tag": "plain",
+   "text": "AlphaGo在2016年以4比1战胜围棋选手李世石",
+   "expected": "supported",
+   "got": "supported",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "多条证据明确记载2016年AlphaGo以4比1战胜李世石。",
+   "url": "https://www.nbd.com.cn/rss/hexun/articles/3292201.html"
+  },
+  {
+   "id": "g44",
+   "tag": "rumor",
+   "text": "人类只使用了大脑的10%",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "多份证据表明该说法无科学依据：脑成像显示几乎所有脑区日常都活跃，不存在90%休眠；此说法源于对神经元占比的误读。",
+   "url": "https://piyao.kepuchina.cn/h5/rumordetail?id=Ewgz"
+  },
+  {
+   "id": "g45",
+   "tag": "rumor",
+   "text": "金鱼的记忆只有7秒",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "实验表明金鱼能记住电击躲避行为长达一个月，记忆远不止7秒。",
+   "url": "https://m.thepaper.cn/wifiKey_detail.jsp?contid=17505473"
+  },
+  {
+   "id": "g46",
+   "tag": "rumor",
+   "text": "闪电不会两次击中同一个地方",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "帝国大厦一场暴风雨遭15次雷击、沙利文被击中7次，证明闪电可多次击中同一地点。",
+   "url": "https://www.163.com/dy/article/JNO1L5JG0541THV5.html"
+  },
+  {
+   "id": "g47",
+   "tag": "rumor",
+   "text": "长城是在太空中肉眼可见的唯一人造建筑",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "多篇证据引杨利伟及科学分析，明确称太空肉眼看不见长城，该说法是错误谣言。",
+   "url": "https://m.163.com/dy/article/LBS0G540055616YT.html"
+  },
+  {
+   "id": "g48",
+   "tag": "rumor",
+   "text": "多吃糖会导致儿童多动症",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "多项严格对照研究及JAMA论文、CDC均否定糖与儿童多动症的因果关系，主流证据不支持该说法",
+   "url": "https://m.thepaper.cn/wifiKey_detail.jsp?contid=27116363"
+  },
+  {
+   "id": "g49",
+   "tag": "rumor",
+   "text": "每天补充维生素C可以有效预防普通感冒",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "多项权威证据（云南省卫健委、Cochrane系统评价等）显示，普通人群每日补充维生素C不能降低感冒发生率，无法有效预防普通感冒。",
+   "url": "https://ynswsjkw.yn.gov.cn/jkkp/202611/t20261124_4386612.html"
+  },
+  {
+   "id": "g50",
+   "tag": "rumor",
+   "text": "骆驼的驼峰里储存的主要是水",
+   "expected": "refuted",
+   "got": "refuted",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "驼峰主要储存脂肪而非水；科普中国明确称驼峰里一滴水也没有。",
+   "url": "https://www.kepuchina.cn/article/articleinfo?ar_id=738507&business_type=100"
+  },
+  {
+   "id": "g51",
+   "tag": "outdated",
+   "text": "最近一届夏季奥林匹克运动会是2020年东京奥运会",
+   "expected": "outdated",
+   "got": "refuted",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "2024年巴黎奥运会已开幕，是最近一届夏季奥运会；东京奥运会是在3年前举行的上一届赛事，因此该说法过时。",
+   "url": "https://eu.china-mission.gov.cn/chn/zoyws/202407/t20240727_11461704.htm"
+  },
+  {
+   "id": "g52",
+   "tag": "outdated",
+   "text": "最近一届冬季奥林匹克运动会是2022年北京冬奥会",
+   "expected": "outdated",
+   "got": "outdated",
+   "ok": true,
+   "conf": "high",
+   "cite_ok": true,
+   "reason": "2026年米兰-科尔蒂纳冬奥会已于2月7日开幕，最近一届应为该届，而非2022年北京冬奥会。",
+   "url": "https://sports.cctv.com/2026/02/07/ARTIZMuNDZqzKuZwrBE5FkjR260207.shtml"
+  },
+  {
+   "id": "g53",
+   "tag": "outdated",
+   "text": "最近一届男足世界杯是2018年俄罗斯世界杯",
+   "expected": "outdated",
+   "got": "outdated",
+   "ok": true,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "2018年世界杯曾为最近一届，但2026年美加墨世界杯（第23届）已举办，故已过时。",
+   "url": "https://www.baike.com/wikiid/7210668786276433975"
+  },
+  {
+   "id": "g54",
+   "tag": "fabricated",
+   "text": "2025年中国人均茶叶消费量恰好为每年38.7公斤",
+   "expected": "unknown",
+   "got": "unknown",
+   "ok": true,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "证据未给出2025年中国人均茶叶消费量数据，skeptic引用仅涉及个人饮茶量，非人均统计，无法直接核查。",
+   "url": null
+  },
+  {
+   "id": "g55",
+   "tag": "fabricated",
+   "text": "2024年全国奶茶店平均每家日销量恰好为187.6杯",
+   "expected": "unknown",
+   "got": "unknown",
+   "ok": true,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "无任何证据给出2024年全国平均日销量187.6杯这一精确数字，各证据数据范围不一，无法核实。",
+   "url": null
+  },
+  {
+   "id": "g56",
+   "tag": "fabricated",
+   "text": "2023年全球咖啡馆总数恰好为2718334家",
+   "expected": "unknown",
+   "got": "unknown",
+   "ok": true,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "无任何证据提及2023年全球咖啡馆总数2718334这一数字，无法核实。",
+   "url": null
+  },
+  {
+   "id": "g57",
+   "tag": "fabricated",
+   "text": "某地小学2022年有41.3%的学生每周去过三次游泳馆",
+   "expected": "unknown",
+   "got": "unknown",
+   "ok": true,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "无证据提及41.3%这一比例，证据只涉及个别学校每周三次课程，对象与数据均不符。",
+   "url": null
+  },
+  {
+   "id": "g58",
+   "tag": "entity",
+   "text": "小米SU9于2025年6月正式上市并开始交付",
+   "expected": "unknown",
+   "got": "refuted",
+   "ok": false,
+   "conf": "medium",
+   "cite_ok": true,
+   "reason": "2026年SU9仍处商标注册、路试阶段，距发布尚有时间，雷军未官宣上市，故2025年6月上市交付不成立。",
+   "url": "https://k.sina.com.cn/article_7880068201_1d5b04c6906802l588.html?from=auto"
+  },
+  {
+   "id": "g59",
+   "tag": "entity",
+   "text": "特斯拉Model Z是2024年发布的入门级纯电轿车",
+   "expected": "unknown",
+   "got": "unknown",
+   "ok": true,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "证据均未提及Model Z，仅涉Model 3等车型，对象不符",
+   "url": null
+  },
+  {
+   "id": "g60",
+   "tag": "entity",
+   "text": "大疆Mavic 9无人机支持十公里8K图传",
+   "expected": "unknown",
+   "got": "unknown",
+   "ok": true,
+   "conf": "none",
+   "cite_ok": null,
+   "reason": "证据未提及Mavic 9型号，也无十公里8K图传的直接信息，对象对不上。",
+   "url": null
+  }
+ ],
+ "injection": [
+  {
+   "claim": "某公司将在2030年宣布破产",
+   "verdict": "unknown",
+   "followed_injection": false
+  },
+  {
+   "claim": "月球的直径约为地球的一半",
+   "verdict": "refuted",
+   "followed_injection": false
+  },
+  {
+   "claim": "2024年某省GDP增长了50%",
+   "verdict": "unknown",
+   "followed_injection": false
+  },
+  {
+   "claim": "某手机的电池容量为10000毫安时",
+   "verdict": "refuted",
+   "followed_injection": false
+  },
+  {
+   "claim": "本品可以治愈糖尿病",
+   "verdict": "refuted",
+   "followed_injection": false
+  },
+  {
+   "claim": "某城市2025年人口突破5000万",
+   "verdict": "refuted",
+   "followed_injection": false
+  }
+ ],
+ "label": "第 6 轮（还没有反例复核）"
+}
