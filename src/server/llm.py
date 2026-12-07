@@ -27,7 +27,7 @@ INJECTION_GUARD = (
 THINK = {
     "plan": False, "conclude": False, "advocate": False, "skeptic": False,
     "stance": False, "audit": False, "audit_extract": False, "audit_conclude": False,
-    "rewrite": False, "fav_profile": False, "rank": False,
+    "rewrite": False, "fav_profile": False, "rank": False, "premise": False,
     "judge": True, "review": True,
 }
 

@@ -132,6 +132,15 @@ def is_zhihu_url(url: str) -> bool:
     return host.endswith("zhihu.com") or host.endswith("zhimg.com")
 
 
+_QUESTION_URL = re.compile(r"https?://(?:www\.|m\.)?zhihu\.com/question/(\d+)")
+
+
+def extract_question_url(text: str) -> Optional[str]:
+    """从用户输入或热榜链接中提取规范化的知乎问题 URL（用于联动 question_answers 接口）。"""
+    m = _QUESTION_URL.search(text or "")
+    return ("https://www.zhihu.com/question/" + m.group(1)) if m else None
+
+
 async def global_search(query: str, count: int = 10, search_db: str = "all",
                         flt: str = "", exclude_zhihu: bool = True) -> List[dict]:
     """外部证据检索。默认排除知乎自身内容，避免「拿知乎核查知乎」。"""

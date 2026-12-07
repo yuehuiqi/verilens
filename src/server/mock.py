@@ -49,6 +49,13 @@ def zhihu(path: str, params: Dict[str, Any]) -> dict:
             {"Title": "35岁程序员转行还有出路吗？", "Url": "https://www.zhihu.com/question/1", "Summary": "", "ThumbnailUrl": ""},
             {"Title": "AI 会取代初级程序员吗？", "Url": "https://www.zhihu.com/question/2", "Summary": "", "ThumbnailUrl": ""},
             {"Title": "考公还是进大厂？", "Url": "https://www.zhihu.com/question/3", "Summary": "", "ThumbnailUrl": ""}]}
+    if path.endswith("question_answers"):
+        return {"Items": [
+            {"ContentToken": "qa9001", "Url": "https://www.zhihu.com/answer/9001?utm_source=mock", "ContentType": "Answer",
+             "Summary": "从一线招聘数据看，35岁以上架构师与技术负责人岗位需求依然稳定，关键在于系统设计经验。"},
+            {"ContentToken": "qa9002", "Url": "https://www.zhihu.com/answer/9002?utm_source=mock", "ContentType": "Answer",
+             "Summary": "很多转行帖忽略了年龄门槛和成本，公务员一般岗位限制35岁但应届硕博及部分地区有所放宽。"},
+        ]}
     return {"Items": []}
 
 
@@ -140,6 +147,8 @@ def llm(task: str, p: Dict[str, Any]) -> Dict[str, Any]:
         return {"headline": "2 条事实论断中 1 条有据可查", "bullets": ["为未找到出处的论断补充来源", "注意标注数据时间"]}
     if task == "rank":
         return {"topics": [{"title": h["title"], "why": "mock"} for h in p["hot"][:p["N"]]]}
+    if task == "premise":
+        return {"has_conditions": False, "prompt": "按你的情况检验", "dimensions": [], "rules": []}
     if task == "conclude":
         return {"headline": "「35岁危机」被夸大：资深岗位稳定，但转行并不轻松",
                 "bullets": ["悲观论断多来自2019-2020年，已被新数据削弱", "技术管理与架构方向需求稳定", "考公有硬性年龄限制，需提前规划"]}

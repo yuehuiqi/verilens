@@ -46,9 +46,12 @@ async def exchange(code: str) -> Dict[str, Any]:
             "app_id": config.OAUTH_APP_ID, "app_key": config.OAUTH_APP_KEY, "grant_type": "authorization_code",
             "redirect_uri": config.OAUTH_REDIRECT_URI, "code": code})
     body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
-    if r.status_code != 200 or "access_token" not in body:
+    nested = body.get("data") if isinstance(body.get("data"), dict) else (body.get("Data") if isinstance(body.get("Data"), dict) else {})
+    token = body.get("access_token") or nested.get("access_token")
+    expires_in = body.get("expires_in") or nested.get("expires_in") or 3600
+    if r.status_code != 200 or not token:
         raise RuntimeError("授权码换取令牌失败")
-    return body
+    return {"access_token": token, "expires_in": expires_in}
 
 
 async def profile(token: str) -> Dict[str, Any]:
@@ -59,9 +62,16 @@ async def profile(token: str) -> Dict[str, Any]:
     if r.status_code != 200:
         raise RuntimeError("获取用户信息失败")
     d = r.json()
-    if not isinstance(d, dict) or not (d.get("uid") or d.get("hash_id") or d.get("fullname")):
+    src = d.get("data") if isinstance(d, dict) and isinstance(d.get("data"), dict) else (
+        d.get("Data") if isinstance(d, dict) and isinstance(d.get("Data"), dict) else (
+            d.get("user") if isinstance(d, dict) and isinstance(d.get("user"), dict) else d))
+    if not isinstance(src, dict) or not (src.get("uid") or src.get("hash_id") or src.get("fullname") or src.get("Fullname") or src.get("name")):
         raise RuntimeError("获取用户信息失败")
-    return {"fullname": d.get("fullname", ""), "headline": d.get("headline", ""), "avatar_path": d.get("avatar_path", "")}
+    return {
+        "fullname": src.get("fullname") or src.get("Fullname") or src.get("name") or "",
+        "headline": src.get("headline") or src.get("Headline") or "",
+        "avatar_path": src.get("avatar_path") or src.get("avatar_url") or src.get("AvatarUrl") or "",
+    }
 
 
 def create_session(token: str, expires_in: int, user: Dict[str, Any]) -> str:

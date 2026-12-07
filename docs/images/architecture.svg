@@ -1,22 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
   <defs>
     <style>
-      .bg { fill: #f6f7f9; }
-      .band { fill: #ffffff; stroke: #e1e6ef; stroke-width: 1.2; rx: 12; }
-      .card { fill: #fcfcfd; stroke: #d7dee8; stroke-width: 1.4; rx: 9; }
+      .bg { fill: #f6f4ee; }
+      .band { fill: #ffffff; stroke: #dedbd2; stroke-width: 1.2; rx: 12; }
+      .card { fill: #faf8f3; stroke: #dcd8ce; stroke-width: 1.3; rx: 9; }
       .card-ink { fill: #10213f; rx: 9; }
-      .card-blue { fill: #eef5ff; stroke: #9ec0fa; stroke-width: 1.4; rx: 9; }
-      .card-warn { fill: #fff8eb; stroke: #e8c78a; stroke-width: 1.4; rx: 9; }
-      .card-ok { fill: #eef9f4; stroke: #8dd3b9; stroke-width: 1.4; rx: 9; }
-      .card-bad { fill: #fdf1ef; stroke: #eab0a8; stroke-width: 1.4; rx: 9; }
+      .card-blue { fill: #eef4ff; stroke: #a8c4f7; stroke-width: 1.3; rx: 9; }
+      .card-warn { fill: #fff8eb; stroke: #e6c687; stroke-width: 1.3; rx: 9; }
+      .card-ok { fill: #eef9f4; stroke: #8dd3b9; stroke-width: 1.3; rx: 9; }
+      .card-bad { fill: #fdf1ef; stroke: #eab0a8; stroke-width: 1.3; rx: 9; }
       .h1 { font: 700 24px "Songti SC","Noto Serif CJK SC","PingFang SC",serif; fill: #10213f; }
-      .sub { font: 400 13.5px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #5c687e; }
-      .sec { font: 700 13px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #10213f; letter-spacing: 0.04em; }
-      .t { font: 700 14.5px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #10213f; }
-      .tw { font: 700 14.5px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #ffffff; }
-      .d { font: 400 12.2px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #46536b; }
-      .dw { font: 400 12px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #cdd9ec; }
-      .badge { font: 700 11.5px -apple-system,"PingFang SC",sans-serif; fill: #ffffff; }
+      .sub { font: 400 13.5px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #5c6677; }
+      .sec { font: 700 13px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #10213f; letter-spacing: 0.03em; }
+      .t { font: 700 14px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #10213f; }
+      .tw { font: 700 14px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #ffffff; }
+      .d { font: 400 12px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #46536b; }
+      .dw { font: 400 11.8px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif; fill: #cdd9ec; }
+      .badge { font: 700 11px -apple-system,"PingFang SC",sans-serif; fill: #ffffff; }
       .arrow { stroke: #7b869a; stroke-width: 2; fill: none; marker-end: url(#ah); }
       .arrow-blue { stroke: #0a62f0; stroke-width: 2.2; fill: none; marker-end: url(#ahb); }
     </style>
@@ -28,134 +28,145 @@
     </marker>
   </defs>
 
-  <rect class="bg" width="1200" height="780"/>
+  <rect class="bg" width="1200" height="800"/>
   <rect x="0" y="0" width="1200" height="6" fill="#10213f"/>
 
   <!-- Header -->
-  <text x="36" y="44" class="h1">真知镜 · 系统架构与 r7 可核对证据引擎</text>
-  <text x="36" y="67" class="sub">四项知乎官方开放能力 × 对抗式双模型取证 × 「有反例」独立复核 × QuoteGuard 强制取句降级</text>
-  <rect x="942" y="22" width="222" height="32" rx="16" fill="#10213f"/>
-  <text x="1053" y="42" text-anchor="middle" class="badge">ENGINE r7 · 第 7 轮 47/47 可核对</text>
+  <text x="36" y="44" class="h1">真知镜（VeriLens）· 系统架构与 r7 可核对证据引擎</text>
+  <text x="36" y="67" class="sub">五项知乎开放能力 × 三段式雷达流 × 对抗式双模型取证 + 「有反例」独立复核 × QuoteGuard 强制降级 × 前提分水岭 0ms</text>
+  <rect x="928" y="22" width="236" height="32" rx="16" fill="#10213f"/>
+  <text x="1046" y="42" text-anchor="middle" class="badge">ENGINE r7 · 47/47 可核对 · 44 单测</text>
 
-  <!-- Band 1: Four Zhihu Capabilities -->
+  <!-- Band 1: Five Zhihu Capabilities -->
   <rect class="band" x="28" y="88" width="1144" height="118"/>
-  <text x="46" y="112" class="sec">① 知乎四项官方开放能力（统一节流器、SQLite 缓存与 30001/30002 配额降级）</text>
+  <text x="46" y="112" class="sec">① 知乎五项官方开放能力（统一节流、SQLite 缓存、30001/30002 配额降级，另附 OAuth 2.0 收藏夹体检可选）</text>
   <g transform="translate(46,124)">
-    <rect class="card-blue" width="262" height="68" x="0" y="0"/>
-    <text x="14" y="26" class="t">知乎搜索 zhihu_search</text>
-    <text x="14" y="48" class="d">多角度社区回答、赞同数与作者认证</text>
+    <rect class="card-blue" width="210" height="68" x="0" y="0"/>
+    <text x="12" y="26" class="t">知乎搜索 zhihu_search</text>
+    <text x="12" y="48" class="d">多角度高赞回答与作者认证</text>
 
-    <rect class="card-blue" width="262" height="68" x="282" y="0"/>
-    <text x="296" y="26" class="t">全网搜索 global_search</text>
-    <text x="296" y="48" class="d">外部证据（排除 zhihu.com + 实时库）</text>
+    <rect class="card-blue" width="210" height="68" x="224" y="0"/>
+    <text x="236" y="26" class="t">问题回答 question_answers</text>
+    <text x="236" y="48" class="d">贴链接/热榜直取该题多条回答</text>
 
-    <rect class="card-blue" width="262" height="68" x="564" y="0"/>
-    <text x="578" y="26" class="t">知乎热榜 hot_list</text>
-    <text x="578" y="48" class="d">首页热点入口（轻量后置闲聊/菜谱）</text>
+    <rect class="card-blue" width="210" height="68" x="448" y="0"/>
+    <text x="460" y="26" class="t">全网搜索 global_search</text>
+    <text x="460" y="48" class="d">外部证据（排站内 + 实时库）</text>
 
-    <rect class="card-blue" width="262" height="68" x="846" y="0"/>
-    <text x="860" y="26" class="t">知乎直答 zhida-fast-1p5</text>
-    <text x="860" y="48" class="d">审计台 &amp; 双栏 PK 对象 + 模型兜底</text>
+    <rect class="card-blue" width="210" height="68" x="672" y="0"/>
+    <text x="684" y="26" class="t">知乎热榜 hot_list</text>
+    <text x="684" y="48" class="d">热点直达（轻量后置灌水题）</text>
+
+    <rect class="card-blue" width="210" height="68" x="896" y="0"/>
+    <text x="908" y="26" class="t">知乎直答 zhida-fast-1p5</text>
+    <text x="908" y="48" class="d">同题 PK 审计 + 模型兜底</text>
   </g>
 
-  <!-- Band 1 -> Band 2 Connector -->
+  <!-- Band 1 -> Band 2 -->
   <line x1="600" y1="206" x2="600" y2="232" class="arrow-blue"/>
 
-  <!-- Band 2: Preprocessing & Evidence Gathering -->
-  <rect class="band" x="28" y="236" width="1144" height="136"/>
-  <text x="46" y="260" class="sec">② 预处理、信源去回声与对抗取证（SSE 流式推送 + single-flight 同话题并发合并）</text>
+  <!-- Band 2: Three-stage Radar SSE + Dedup + Adversarial Search -->
+  <rect class="band" x="28" y="236" width="1144" height="138"/>
+  <text x="46" y="260" class="sec">② 三段式雷达流（SSE + single-flight 并发合并）：~2s 快显雷达、~6s 落骨架、逐条盖章即可展开抽屉</text>
   <g transform="translate(46,272)">
-    <rect class="card" width="346" height="86" x="0" y="0"/>
-    <rect x="14" y="12" width="68" height="21" rx="4" fill="#0b8a62"/>
-    <text x="48" y="27" text-anchor="middle" class="badge">信源独立</text>
-    <text x="90" y="28" class="t">MinHash 字符 n-gram 去回声</text>
-    <text x="14" y="51" class="d">同源洗稿/转载聚类折权（×0.3），仅计独立信源</text>
-    <text x="14" y="71" class="d">合成改写拦截 41/50（82%），误并 0/45</text>
+    <rect class="card" width="346" height="88" x="0" y="0"/>
+    <rect x="14" y="12" width="74" height="21" rx="4" fill="#0b8a62"/>
+    <text x="51" y="26" text-anchor="middle" class="badge">Stage 1 雷达</text>
+    <text x="96" y="27" class="t">MinHash 去回声 + 客观元数据</text>
+    <text x="14" y="51" class="d">同源洗稿聚类折权（×0.3，拦 41/50，误并 0/45）</text>
+    <text x="14" y="71" class="d">统计 72h 集中度、年份跨度与独立信源占比（纯客观）</text>
 
-    <line x1="346" y1="43" x2="381" y2="43" class="arrow"/>
+    <line x1="346" y1="44" x2="381" y2="44" class="arrow"/>
 
-    <rect class="card" width="346" height="86" x="381" y="0"/>
-    <rect x="395" y="12" width="68" height="21" rx="4" fill="#0a62f0"/>
-    <text x="429" y="27" text-anchor="middle" class="badge">论断分类</text>
-    <text x="471" y="28" class="t">原子论断拆解 × 立场与身份</text>
-    <text x="395" y="51" class="d">区分 事实 / 观点 / 情绪 / 预测，仅事实进入核查</text>
-    <text x="395" y="71" class="d">同步输出立场占比与「谁在说」作者身份矩阵</text>
+    <rect class="card" width="346" height="88" x="381" y="0"/>
+    <rect x="395" y="12" width="74" height="21" rx="4" fill="#0a62f0"/>
+    <text x="432" y="26" text-anchor="middle" class="badge">Stage 2 骨架</text>
+    <text x="477" y="27" class="t">论断拆解 × 立场与作者身份</text>
+    <text x="395" y="51" class="d">区分 事实 / 观点 / 情绪 / 预测，仅事实进核查</text>
+    <text x="395" y="71" class="d">先落「观点分布」与「谁在说」可交互身份矩阵</text>
 
-    <line x1="727" y1="43" x2="762" y2="43" class="arrow"/>
+    <line x1="727" y1="44" x2="762" y2="44" class="arrow"/>
 
-    <rect class="card" width="346" height="86" x="762" y="0"/>
-    <rect x="776" y="12" width="68" height="21" rx="4" fill="#b86e00"/>
-    <text x="810" y="27" text-anchor="middle" class="badge">对抗取证</text>
-    <text x="852" y="28" class="t">正反双路检索 + 域名权威分级</text>
-    <text x="776" y="51" class="d">正向 + 辟谣质疑 + 实时库；过滤购物/简历低质站</text>
-    <text x="776" y="71" class="d">支持方 / 反驳方取证员在 &lt;untrusted&gt; 隔离区选句</text>
+    <rect class="card" width="346" height="88" x="762" y="0"/>
+    <rect x="776" y="12" width="74" height="21" rx="4" fill="#b86e00"/>
+    <text x="813" y="26" text-anchor="middle" class="badge">Stage 3 取证</text>
+    <text x="858" y="27" class="t">正反对抗检索 + 域名权威分级</text>
+    <text x="776" y="51" class="d">正向 + 辟谣质疑 + 实时库；T1–T4 域名后缀精确匹配</text>
+    <text x="776" y="71" class="d">支持/反驳双取证员在 &lt;untrusted&gt; 隔离区按句选证</text>
   </g>
 
-  <!-- Band 2 -> Band 3 Connector -->
-  <line x1="600" y1="372" x2="600" y2="398" class="arrow-blue"/>
+  <!-- Band 2 -> Band 3 -->
+  <line x1="600" y1="374" x2="600" y2="400" class="arrow-blue"/>
 
   <!-- Band 3: Dual Judge + Counterexample Review + QuoteGuard -->
-  <rect class="band" x="28" y="402" width="1144" height="164"/>
-  <text x="46" y="426" class="sec">③ 双模型裁判、r7「有反例」独立复核与 QuoteGuard 强制防幻觉（核心护城河）</text>
-  <g transform="translate(46,438)">
+  <rect class="band" x="28" y="404" width="1144" height="164"/>
+  <text x="46" y="428" class="sec">③ 双模型裁判、r7「有反例」独立复核与 QuoteGuard 强制防幻觉（核心护城河）</text>
+  <g transform="translate(46,440)">
     <rect class="card" width="322" height="114" x="0" y="0"/>
     <rect x="14" y="12" width="76" height="21" rx="4" fill="#10213f"/>
-    <text x="52" y="27" text-anchor="middle" class="badge">双模型裁判</text>
-    <text x="98" y="28" class="t">DeepSeek + GLM 交叉判定</text>
-    <text x="14" y="52" class="d">• 仅允许输出证据句子编号 sentence_ids</text>
-    <text x="14" y="71" class="d">• 「已过时 / 有反例」同向归为「已过时」</text>
-    <text x="14" y="90" class="d">• 意见相左降为「有争议」并压低可信度</text>
-    <text x="14" y="107" class="d">• 隔离区块抵御提示注入：6/6 未被带偏</text>
+    <text x="52" y="26" text-anchor="middle" class="badge">双模型裁判</text>
+    <text x="98" y="27" class="t">DeepSeek + GLM 交叉判定</text>
+    <text x="14" y="51" class="d">• 仅允许输出证据句子编号 sentence_ids</text>
+    <text x="14" y="70" class="d">• 「已过时 / 有反例」同向归为「已过时」</text>
+    <text x="14" y="89" class="d">• 意见相左降为「有争议」并压低可信度</text>
+    <text x="14" y="106" class="d">• 隔离区块抵御提示注入：6/6 未被带偏</text>
 
     <line x1="322" y1="57" x2="356" y2="57" class="arrow-blue"/>
 
     <rect class="card-warn" width="352" height="114" x="356" y="0"/>
     <rect x="370" y="12" width="84" height="21" rx="4" fill="#b86e00"/>
-    <text x="412" y="27" text-anchor="middle" class="badge">r7 新增复核</text>
-    <text x="462" y="28" class="t">「有反例」独立论证审查</text>
-    <text x="370" y="52" class="d">初判「有反例」后独立审查，专拦 5 类谬误：</text>
-    <text x="370" y="71" class="d">① 来源未提及 ② 平均值否个别 ③ 个例否普遍</text>
-    <text x="370" y="90" class="d">④ 对象/年份口径不同 ⑤ 两者可同时成立</text>
-    <text x="370" y="107" class="d">开发集实测：拦下 10/11 无效反例 · 保留 18/20</text>
+    <text x="412" y="26" text-anchor="middle" class="badge">r7 独立复核</text>
+    <text x="462" y="27" class="t">「有反例」独立论证审查</text>
+    <text x="370" y="51" class="d">初判「有反例」后独立审查，专拦 5 类谬误：</text>
+    <text x="370" y="70" class="d">① 来源未提及 ② 平均值否个别 ③ 个例否普遍</text>
+    <text x="370" y="89" class="d">④ 对象/年份口径不同 ⑤ 两者可同时成立</text>
+    <text x="370" y="106" class="d">开发集实测：拦下 10/11 无效反例 · 保留 18/20</text>
 
     <line x1="708" y1="57" x2="742" y2="57" class="arrow-blue"/>
 
     <rect class="card-ink" width="366" height="114" x="742" y="0"/>
     <rect x="756" y="12" width="92" height="21" rx="4" fill="#ffe27a"/>
-    <text x="802" y="27" text-anchor="middle" style="font:700 11.5px -apple-system,'PingFang SC',sans-serif;fill:#10213f;">QuoteGuard</text>
-    <text x="858" y="28" class="tw">程序按句取引 + 强制降级</text>
-    <text x="756" y="52" class="dw">1. 程序按编号从原文逐字取句（非模型复述）</text>
-    <text x="756" y="71" class="dw">2. 原文二次定位 + 数字与小数点逐字校验</text>
-    <text x="756" y="90" class="dw">3. 引号/书名号专名实体对齐（7/8 拦截，8/8 放行）</text>
-    <text x="756" y="107" style="font:700 12px -apple-system,'PingFang SC',sans-serif;fill:#ffe27a;">★ 任一校验失败 → 强制降级为「无法判断」</text>
+    <text x="802" y="26" text-anchor="middle" style="font:700 11px -apple-system,'PingFang SC',sans-serif;fill:#10213f;">QuoteGuard</text>
+    <text x="858" y="27" class="tw">程序按句取引 + 强制降级</text>
+    <text x="756" y="51" class="dw">1. 程序按编号从原文逐字取句（非模型复述）</text>
+    <text x="756" y="70" class="dw">2. 原文二次定位 + 数字与小数点逐字校验</text>
+    <text x="756" y="89" class="dw">3. 引号/书名号专名实体对齐（7/8 拦截，8/8 放行）</text>
+    <text x="756" y="106" style="font:700 11.8px -apple-system,'PingFang SC',sans-serif;fill:#ffe27a;">★ 任一校验失败 → 强制降级为「无法判断」</text>
   </g>
 
-  <!-- Band 3 -> Band 4 Connector -->
-  <line x1="600" y1="566" x2="600" y2="592" class="arrow-blue"/>
+  <!-- Band 3 -> Band 4 -->
+  <line x1="600" y1="568" x2="600" y2="594" class="arrow-blue"/>
 
-  <!-- Band 4: Product Entrances & Ecosystem Value -->
-  <rect class="band" x="28" y="596" width="1144" height="162"/>
-  <text x="46" y="620" class="sec">④ 三大产品入口与知乎社区生态回流（零构建静态前端 + 精选防覆盖缓存 + 反代独立 IP 限流）</text>
-  <g transform="translate(46,632)">
-    <rect class="card-ok" width="354" height="112" x="0" y="0"/>
-    <text x="14" y="25" class="t">体检台 · 面向知乎读者</text>
-    <text x="14" y="48" class="d">• 立场占比条 + 「谁在说」作者身份矩阵</text>
-    <text x="14" y="67" class="d">• 「观点时间漂移轴」标出说法过时节点</text>
-    <text x="14" y="86" class="d">• 原文高亮抽屉 + 一键生成带出处补充评论</text>
-    <text x="14" y="104" class="d">• 本地 Canvas 认知长图（含二维码，不上传）</text>
+  <!-- Band 4: Four Core Product Surfaces -->
+  <rect class="band" x="28" y="598" width="1144" height="176"/>
+  <text x="46" y="622" class="sec">④ 四大产品形态与生态回流（宣纸/暗房双主题 · 零构建原生前端 · 精选防覆盖缓存 · 4 宽度双主题 0 溢出）</text>
+  <g transform="translate(46,634)">
+    <rect class="card-blue" width="268" height="124" x="0" y="0"/>
+    <text x="12" y="24" class="t">主站实景嵌入 #/zhihu</text>
+    <text x="12" y="46" class="d">• 一键拨动「真知镜信任层」开关</text>
+    <text x="12" y="65" class="d">• 句尾微徽章 + 右侧固定档案抽屉</text>
+    <text x="12" y="84" class="d">• 鼠标划词浮条 + 带出处评论草稿</text>
+    <text x="12" y="103" class="d">• 答主编辑器视角实时拉升可追溯率</text>
 
-    <rect class="card-ok" width="354" height="112" x="377" y="0"/>
-    <text x="391" y="25" class="t">审计台 · 面向答主与直答评测</text>
-    <text x="391" y="48" class="d">• 原文彩色下划线逐句标注 + 可追溯率指标</text>
-    <text x="391" y="67" class="d">• 答前自检：带数字守卫的审慎改写（不代写）</text>
-    <text x="391" y="86" class="d">• 双栏 PK：知乎直答 vs 普通 AI 同题对比</text>
-    <text x="391" y="104" class="d">• 划词核查书签：任意网页选中文字一键带入</text>
+    <rect class="card-ok" width="268" height="124" x="280" y="0"/>
+    <text x="292" y="24" class="t">体检台 + 前提分水岭 #/</text>
+    <text x="292" y="46" class="d">• 首屏可拨动标本 + 3 场景入口卡</text>
+    <text x="292" y="65" class="d">• 0ms 成立条件检验（绑定真实原文）</text>
+    <text x="292" y="84" class="d">• 可点击身份矩阵 + 观点时间漂移轴</text>
+    <text x="292" y="103" class="d">• 本地 Canvas 认知长图（恒定宣纸）</text>
 
-    <rect class="card-bad" width="354" height="112" x="754" y="0"/>
-    <text x="768" y="25" class="t">透明评测台 #/eval · 面向评委与平台</text>
-    <text x="768" y="48" class="d">• 公开第 7 轮 60 条评测 + 5 次复跑与错例复盘</text>
-    <text x="768" y="67" class="d">• 「现场骗一骗它」直连线上 QuoteGuard 函数</text>
-    <text x="768" y="86" class="d">• 精选/标本防 TTL 覆盖 + 反代 IP 独立限流</text>
-    <text x="768" y="104" class="d">• 33 项单测全过 · 并发压测与降级脚本可复现</text>
+    <rect class="card-ok" width="268" height="124" x="560" y="0"/>
+    <text x="572" y="24" class="t">审计台与双栏 PK #/audit #/pk</text>
+    <text x="572" y="46" class="d">• 逐句下划线标注 + 可追溯率量化</text>
+    <text x="572" y="65" class="d">• 答前自检：数字守卫审慎改写参考</text>
+    <text x="572" y="84" class="d">• 知乎直答 vs 普通 AI 同题公平对比</text>
+    <text x="572" y="103" class="d">• 划词书签：任意网页一键带入核查</text>
+
+    <rect class="card-bad" width="268" height="124" x="840" y="0"/>
+    <text x="852" y="24" class="t">透明评测台 #/eval</text>
+    <text x="852" y="46" class="d">• 第 7 轮 60 条评测 + 6 次复跑公开</text>
+    <text x="852" y="65" class="d">• 「现场骗一骗它」直连线上守卫函数</text>
+    <text x="852" y="84" class="d">• 反代 IP 独立限流 + 精选防覆盖</text>
+    <text x="852" y="103" class="d">• 44 项单测全过 · 192 页巡检 0 溢出</text>
   </g>
 </svg>

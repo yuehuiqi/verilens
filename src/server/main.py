@@ -15,10 +15,11 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, llm, oauth, zhihu_api
+from . import config, db, llm, oauth, zhihu_api, zhihu_scenes
 from pydantic import BaseModel, Field
 from .pipeline import audit as audit_pipeline
 from .pipeline import mirror as mirror_pipeline
+from .pipeline import premise as premise_pipeline
 from .pipeline import quoteguard
 from .pipeline import run as pipeline
 
@@ -167,7 +168,21 @@ def report(rid: str):
     r = db.get_report(rid)
     if not r:
         raise HTTPException(404, "报告不存在")
+    if not r.get("premises"):
+        curated = premise_pipeline.curated_premises_for(r)
+        if curated:
+            r = dict(r, premises=curated)
     return r
+
+
+@app.get("/api/zhihu-scenes")
+def api_zhihu_scenes(rid: str = ""):
+    if rid:
+        r = db.get_report(rid)
+        if not r:
+            raise HTTPException(404, "报告不存在")
+        return {"items": [zhihu_scenes.build_scene_from_report(r)]}
+    return {"items": zhihu_scenes.list_curated_scenes()}
 
 
 @app.get("/api/eval")
@@ -208,7 +223,8 @@ def pick_highlight(reports: list) -> "dict | None":
                 if score is None or k > score:
                     score = k
                     best = {"report_id": r["id"], "topic": r["topic"], "claim_id": c["id"], "text": c["text"],
-                            "label": v["label"], "quote": e["quote"], "title": e["title"], "year": e["year"],
+                            "label": v["label"], "reason": v.get("reason", ""), "quote": e["quote"],
+                            "excerpt": e.get("excerpt"), "title": e["title"], "year": e["year"],
                             "authority": e["authority"], "url": e["url"]}
     return best
 
@@ -239,9 +255,11 @@ async def hot():
 
 
 @app.get("/api/analyze")
-async def analyze(request: Request, topic: str, fresh: bool = False):
+async def analyze(request: Request, topic: str, fresh: bool = False, qurl: str = ""):
     topic = topic.strip()
-    if not (2 <= len(topic) <= 80):
+    detected_url = zhihu_api.extract_question_url(qurl) or zhihu_api.extract_question_url(topic) or ""
+    max_len = 140 if detected_url else 80
+    if not (2 <= len(topic) <= max_len):
         raise HTTPException(400, "话题长度需在 2-80 字之间")
     rid = pipeline.report_id(topic)
     cached = db.get_report(rid)
@@ -252,8 +270,13 @@ async def analyze(request: Request, topic: str, fresh: bool = False):
 
     async def gen():
         if fresh_ok and not fresh:
+            rep = cached
+            if not rep.get("premises"):
+                curated = premise_pipeline.curated_premises_for(rep)
+                if curated:
+                    rep = dict(rep, premises=curated)
             yield _sse({"type": "step", "name": "cache", "pct": 90, "msg": "命中已生成的报告"})
-            yield _sse({"type": "done", "pct": 100, "report": cached, "cached": True})
+            yield _sse({"type": "done", "pct": 100, "report": rep, "cached": True})
             return
         key = "topic:" + rid
         if key not in _flights:
@@ -265,7 +288,7 @@ async def analyze(request: Request, topic: str, fresh: bool = False):
                 else:
                     yield _sse({"type": "error", "msg": "实时生成次数已达上限，请稍后再试，或先浏览首页已生成的报告"})
                 return
-        f, _ = _start_or_join(key, lambda: pipeline.run(topic))
+        f, _ = _start_or_join(key, (lambda: pipeline.run(topic, question_url=detected_url)) if detected_url else (lambda: pipeline.run(topic)))
         async for ev in _follow(f):
             if ev["type"] == "error" and cached:  # 降级：有旧报告就给旧报告
                 yield _sse({"type": "done", "pct": 100, "report": cached, "cached": True,
@@ -343,9 +366,12 @@ async def auth_callback(request: Request, authorization_code: str = "", code: st
         raise HTTPException(400, "登录请求已失效，请回到首页重新发起登录")
     try:
         tok = await oauth.exchange(code)
-        user = await oauth.profile(tok["access_token"])
     except Exception:
         raise HTTPException(502, "知乎授权失败，请重试")
+    try:
+        user = await oauth.profile(tok["access_token"])
+    except Exception:
+        user = {"fullname": "知乎已授权用户", "headline": "", "avatar_path": ""}
     sid = oauth.create_session(tok["access_token"], tok.get("expires_in", 3600), user)
     resp = RedirectResponse("/#/me", status_code=302)
     resp.set_cookie(oauth.SESSION_COOKIE, sid, max_age=3600, httponly=True, secure=_secure(request), samesite="lax", path="/")
@@ -388,6 +414,34 @@ async def me_mirror(request: Request):
 @app.api_route("/", methods=["GET", "HEAD"])
 def index():
     return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+_DEMO_MEDIA = {
+    "demo-web.mp4": ("video/mp4", ["demo-web.mp4", "真知镜-demo-web.mp4"]),
+    "demo-poster.jpg": ("image/jpeg", ["demo-poster.jpg"]),
+}
+
+
+@app.api_route("/demo", methods=["GET", "HEAD"])
+def demo_page():
+    """免登录产品演示播放页（Style B 极简玻璃风，零个人隐私）。"""
+    return FileResponse(WEB / "demo.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.api_route("/media/{filename}", methods=["GET", "HEAD"])
+def demo_media(filename: str):
+    """白名单媒体直出（原生支持 HTTP 206 Range 拖拽缓冲，视频文件存于仓库外媒体目录）。"""
+    spec = _DEMO_MEDIA.get(filename)
+    if not spec:
+        raise HTTPException(404, "找不到该媒体资源")
+    media_type, candidates = spec
+    roots = [config.MEDIA_DIR, config.ROOT / "assets" / "video_prod"]
+    for base in roots:
+        for name in candidates:
+            p = base / name
+            if p.is_file():
+                return FileResponse(p, media_type=media_type, headers={"Cache-Control": "public, max-age=3600"})
+    raise HTTPException(404, "演示媒体尚未部署")
 
 
 class FreshStatic(StaticFiles):

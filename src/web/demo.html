@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>真知镜 · VeriLens｜产品演示影片</title>
+<style>
+  :root {
+    --ink: #10213f;
+    --ink2: #3b4a66;
+    --mute: #6c788e;
+    --blue: #0a62f0;
+    --ok: #0b8a62;
+    --rule: rgba(16, 33, 63, 0.09);
+    --serif: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    --mono: "SF Mono", Menlo, ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    font-family: var(--sans); color: var(--ink);
+    background:
+      radial-gradient(1100px 680px at 14% 8%, rgba(10, 98, 240, 0.08), transparent 62%),
+      radial-gradient(1000px 660px at 88% 92%, rgba(11, 138, 98, 0.075), transparent 60%),
+      linear-gradient(180deg, #faf9f6 0%, #f3f2ed 100%);
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(to right, rgba(16, 33, 63, 0.036) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(16, 33, 63, 0.036) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    background: rgba(250, 249, 246, 0.84);
+    border-bottom: 1px solid var(--rule);
+  }
+  .bar {
+    max-width: 1120px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand {
+    display: flex; align-items: baseline; gap: 12px;
+    text-decoration: none; color: var(--ink);
+  }
+  .brand b { font: 700 21px var(--serif); letter-spacing: 0.04em; }
+  .brand span { font-size: 13px; color: var(--mute); }
+  .nav { display: flex; gap: 10px; flex-wrap: wrap; }
+  .nav a {
+    text-decoration: none; font-size: 14px; font-weight: 500;
+    color: var(--ink2); padding: 7px 14px; border-radius: 999px;
+    border: 1px solid transparent; transition: all 0.16s ease;
+  }
+  .nav a:hover { color: var(--ink); background: rgba(16, 33, 63, 0.05); }
+  .nav a.primary {
+    background: var(--ink); color: #fff;
+    box-shadow: 0 6px 18px rgba(16, 33, 63, 0.16);
+  }
+  .nav a.primary:hover { background: var(--blue); }
+
+  main {
+    position: relative; z-index: 1;
+    max-width: 1080px; margin: 0 auto; padding: 34px 24px 56px;
+  }
+  .head {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 20px; flex-wrap: wrap; margin-bottom: 22px;
+  }
+  .eyebrow {
+    font: 600 12px var(--mono); letter-spacing: 0.16em; color: var(--blue);
+    margin-bottom: 8px; text-transform: uppercase;
+  }
+  h1 {
+    margin: 0; font: 700 clamp(26px, 3.6vw, 38px)/1.2 var(--serif);
+    letter-spacing: 0.02em; color: var(--ink);
+  }
+  .sub { margin: 8px 0 0; font-size: 15px; color: var(--ink2); line-height: 1.6; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.86); border: 1px solid var(--rule);
+    font-size: 13px; font-weight: 600; color: var(--ink2);
+    box-shadow: 0 6px 18px rgba(16, 33, 63, 0.05);
+  }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+
+  .stage {
+    border-radius: 22px; overflow: hidden;
+    background: #0b111e;
+    box-shadow:
+      0 36px 90px rgba(16, 33, 63, 0.15),
+      0 10px 28px rgba(16, 33, 63, 0.08),
+      0 0 0 1px rgba(16, 33, 63, 0.09);
+  }
+  video {
+    display: block; width: 100%; aspect-ratio: 16 / 9;
+    background: #070b14; outline: none;
+  }
+
+  .chapters {
+    margin-top: 22px; padding: 18px 20px; border-radius: 18px;
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--rule);
+    box-shadow: 0 14px 36px rgba(16, 33, 63, 0.05);
+  }
+  .ch-title {
+    font-size: 13px; font-weight: 600; color: var(--mute);
+    letter-spacing: 0.04em; margin-bottom: 12px;
+  }
+  .ch-grid { display: flex; flex-wrap: wrap; gap: 9px; }
+  .ch-btn {
+    appearance: none; border: 1px solid var(--rule);
+    background: rgba(250, 249, 246, 0.9); color: var(--ink);
+    padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    font: 500 13.5px var(--sans);
+    display: inline-flex; align-items: center; gap: 7px;
+    transition: all 0.15s ease;
+  }
+  .ch-btn em { font: 600 12px var(--mono); color: var(--blue); font-style: normal; }
+  .ch-btn:hover, .ch-btn.on {
+    border-color: var(--blue); background: rgba(10, 98, 240, 0.08);
+    transform: translateY(-1px);
+  }
+
+  .metrics {
+    margin-top: 18px; display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+  }
+  .mcard {
+    padding: 18px 20px; border-radius: 16px;
+    background: rgba(255, 255, 255, 0.82); border: 1px solid var(--rule);
+  }
+  .mcard b {
+    display: block; font: 700 28px/1.1 var(--serif);
+    font-variant-numeric: tabular-nums; color: var(--ink);
+  }
+  .mcard span { display: block; margin-top: 6px; font-size: 13px; color: var(--mute); }
+
+  footer {
+    margin-top: 30px; text-align: center;
+    font-size: 13px; color: var(--mute);
+  }
+  @media (max-width: 720px) {
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bar { padding: 12px 16px; }
+    main { padding: 24px 16px 40px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="/#/">
+      <b>真知镜 · VeriLens</b>
+      <span>每个结论，都能被核对</span>
+    </a>
+    <nav class="nav" aria-label="快捷入口">
+      <a href="/#/zhihu">知乎主站实景</a>
+      <a href="/#/eval">第 7 轮透明评测</a>
+      <a class="primary" href="/#/">进入线上体验 →</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="head">
+    <div>
+      <div class="eyebrow">VERILENS · ENGINE R7 · PRODUCT FILM</div>
+      <h1>真知镜产品演示影片</h1>
+      <p class="sub">给知乎高赞回答与 AI 回答，加上一层可由程序验证的信任层。无需登录，点开即播。</p>
+    </div>
+    <div class="pill"><i></i>1080p 高清实机演示 · 2 分 10 秒</div>
+  </div>
+
+  <section class="stage" aria-label="产品演示播放器">
+    <video id="demoPlayer" controls playsinline webkit-playsinline preload="auto" poster="https://zhenzhijing.obs.cn-north-4.myhuaweicloud.com/demo-poster.jpg">
+      <source src="https://zhenzhijing.obs.cn-north-4.myhuaweicloud.com/%E7%9C%9F%E7%9F%A5%E9%95%9C-demo-web.mp4" type="video/mp4">
+      <source src="/media/demo-web.mp4" type="video/mp4">
+      您的浏览器暂不支持 HTML5 视频播放，请点击 <a href="https://zhenzhijing.obs.cn-north-4.myhuaweicloud.com/%E7%9C%9F%E7%9F%A5%E9%95%9C-demo-web.mp4">下载 1080p 演示影片</a>。
+    </video>
+  </section>
+
+  <section class="chapters" aria-label="影片章节导航">
+    <div class="ch-title">按章节快速跳转</div>
+    <div class="ch-grid" id="chGrid">
+      <button type="button" class="ch-btn" data-t="0"><em>0:00</em>光学开场</button>
+      <button type="button" class="ch-btn" data-t="14.3"><em>0:14</em>主站实景一键显影</button>
+      <button type="button" class="ch-btn" data-t="39.8"><em>0:40</em>0ms 前提分水岭与漂移轴</button>
+      <button type="button" class="ch-btn" data-t="55.2"><em>0:55</em>三段式雷达与暗房</button>
+      <button type="button" class="ch-btn" data-t="68.4"><em>1:08</em>QuoteGuard 现场防造假</button>
+      <button type="button" class="ch-btn" data-t="85.2"><em>1:25</em>第 7 轮量化实测</button>
+      <button type="button" class="ch-btn" data-t="99.9"><em>1:40</em>答主自检与直答 PK</button>
+      <button type="button" class="ch-btn" data-t="110.2"><em>1:50</em>认知长图与生态蓝图</button>
+    </div>
+  </section>
+
+  <section class="metrics" aria-label="第 7 轮实测核心指标">
+    <div class="mcard"><b style="color:var(--ok)">47 / 47</b><span>引用原文 100% 可定位</span></div>
+    <div class="mcard"><b style="color:var(--blue)">0 次</b><span>错判为「有据」</span></div>
+    <div class="mcard"><b>95.7%</b><span>明确结论准确率（45/47）</span></div>
+    <div class="mcard"><b>93.3%</b><span>整体准确率 · 6 次运行公开</span></div>
+  </section>
+
+  <footer>真知镜 · VeriLens｜所有展示数据与评测均来自真实运行环境，点击顶栏即可免登录实机体验。</footer>
+</main>
+
+<script>
+(() => {
+  const v = document.getElementById("demoPlayer");
+  const btns = [...document.querySelectorAll("#chGrid .ch-btn")];
+  btns.forEach((b) => {
+    b.addEventListener("click", () => {
+      const t = parseFloat(b.dataset.t || "0");
+      v.currentTime = t;
+      v.play().catch(() => {});
+    });
+  });
+  v.addEventListener("timeupdate", () => {
+    const cur = v.currentTime || 0;
+    let active = 0;
+    btns.forEach((b, i) => { if (cur >= parseFloat(b.dataset.t || "0") - 0.3) active = i; });
+    btns.forEach((b, i) => b.classList.toggle("on", i === active));
+  });
+})();
+</script>
+</body>
+</html>

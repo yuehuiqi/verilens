@@ -91,3 +91,31 @@ class FavOut(BaseModel):
 
 class RewriteOut(BaseModel):
     text: str = ""
+
+
+class PremiseOption(BaseModel):
+    id: str
+    label: str
+
+
+class PremiseDim(BaseModel):
+    id: str
+    label: str
+    options: List[PremiseOption] = []
+
+
+class PremiseRule(BaseModel):
+    when: Dict[str, str]
+    headline: str
+    summary: str
+    active_claims: List[str] = []
+    inactive_claims: List[str] = []
+    caution_claims: List[str] = []
+    evidence_claim_id: str = ""
+
+
+class PremiseOut(BaseModel):
+    has_conditions: bool = False
+    prompt: str = "按你的情况检验"
+    dimensions: List[PremiseDim] = []
+    rules: List[PremiseRule] = []

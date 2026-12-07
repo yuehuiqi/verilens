@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from typing import Any, AsyncIterator, Dict, List, Optional
 
 from .. import llm, zhihu_api
-from . import independence, quoteguard, sources
+from . import independence, premise, quoteguard, sources
 from .models import ConcOut, JudgeOut, PickOut, PlanOut, ReviewOut, StanceOut
 
 log = logging.getLogger("zhenzhijing")
@@ -327,31 +327,83 @@ async def verify_stream(claims: List[Dict[str, Any]], rich: bool, base_pct: int 
     for k in range(1, len(tasks) + 1):
         c = await q.get()
         yield {"type": "claim", "n": k, "total": len(tasks), "pct": base_pct + int(span_pct * k / max(len(tasks), 1)),
-               "claim": {"id": c["id"], "text": c["text"], "label": c["verdict"]["label"],
-                         "reason": c["verdict"]["reason"], "confidence": c["verdict"]["confidence"]["level"]}}
+               "claim": {"id": c["id"], "text": c["text"], "kind": c.get("kind", "fact"),
+                         "label": c["verdict"]["label"], "reason": c["verdict"]["reason"],
+                         "confidence": c["verdict"]["confidence"]["level"],
+                         "verdict": c["verdict"], "sources": c.get("sources", []),
+                         "freshness": c.get("freshness")}}
     await asyncio.gather(*tasks, return_exceptions=True)
 
 
-async def run(topic: str) -> AsyncIterator[Dict[str, Any]]:
+def _norm_qa(it: dict, topic: str) -> dict:
+    """将 question_answers 返回的回答摘要规范化为统一信源条目，融入社区检索池。"""
+    return {
+        "id": "qa:" + str(it.get("id") or it.get("url", "")),
+        "title": topic,
+        "text": it.get("text", ""),
+        "url": it.get("url", ""),
+        "type": it.get("type") or "Answer",
+        "votes": 80,  # 接口不返回赞同数，按母问题高赞排序给中等基准分
+        "comments": 0,
+        "author": "母问题回答摘要",
+        "authority": 2,
+        "badge": "母问题直连",
+        "edit_time": 0,
+        "top_comments": [],
+        "via": "question_answers",
+    }
+
+
+async def run(topic: str, question_url: str = "") -> AsyncIterator[Dict[str, Any]]:
     t0 = time.time()
     topic = topic.strip()
+    qurl = zhihu_api.extract_question_url(question_url) or zhihu_api.extract_question_url(topic) or ""
     rich = llm.rich_mode() or llm.config.LLM_MOCK
     yield {"type": "step", "name": "plan", "pct": 4, "msg": "理解话题，规划检索角度"}
     plan = await llm.chat_json("plan", PLAN_SYS, {"topic": topic}, PlanOut)
     queries = [q for q in plan.queries if q.strip()][:4] or [topic]
 
-    yield {"type": "step", "name": "retrieve", "pct": 12, "msg": "检索知乎社区观点（%d 个角度）" % len(queries)}
-    batches = await asyncio.gather(*[zhihu_api.zhihu_search(q, 10) for q in queries], return_exceptions=True)
+    yield {"type": "step", "name": "retrieve", "pct": 12,
+           "msg": "检索知乎社区观点（%d 个角度%s）" % (len(queries), " + 母问题直连回答" if qurl else "")}
+    jobs = [zhihu_api.zhihu_search(q, 10) for q in queries]
+    if qurl:
+        jobs.append(zhihu_api.question_answers(qurl, 20))
+    batches = await asyncio.gather(*jobs, return_exceptions=True)
+    search_batches = batches[:-1] if qurl else batches
+    qa_batch = batches[-1] if qurl else None
+
     seen: Dict[str, dict] = {}
+    seen_urls: set = set()
     quota_hit = False
-    for b in batches:
+    for b in search_batches:
         if isinstance(b, zhihu_api.QuotaError):
             quota_hit = True
         if isinstance(b, Exception):
             continue
         for it in b:
             if len(it["text"]) >= 25:
-                seen.setdefault(it["id"], it)
+                uk = _url_key(it.get("url", ""))
+                if it["id"] not in seen and (not uk or uk not in seen_urls):
+                    seen[it["id"]] = it
+                    if uk:
+                        seen_urls.add(uk)
+
+    qa_added = 0
+    if isinstance(qa_batch, list):
+        for raw_qa in qa_batch:
+            if len(raw_qa.get("text", "")) < 25:
+                continue
+            uk = _url_key(raw_qa.get("url", ""))
+            if uk and uk in seen_urls:
+                continue
+            item = _norm_qa(raw_qa, topic)
+            seen[item["id"]] = item
+            if uk:
+                seen_urls.add(uk)
+            qa_added += 1
+    elif isinstance(qa_batch, Exception):
+        log.warning("question_answers failed (%s): %r", qurl, qa_batch)
+
     if len(seen) < 3:
         raise RuntimeError("额度已用尽，请稍后再试或查看已生成的报告" if quota_hit
                            else "未检索到足够的知乎内容，换个说法试试")
@@ -372,8 +424,16 @@ async def run(topic: str) -> AsyncIterator[Dict[str, Any]]:
     by_sid = {it["sid"]: it for it in items}
     indep = {"sources": len(items), "independent": len(set(cids)),
              "echo": sum(1 for i in items if i["echo"])}
-    yield {"type": "step", "name": "retrieve", "pct": 26,
-           "msg": "获得 %d 条来源，其中独立信源 %d 个，回声 %d 条" % (indep["sources"], indep["independent"], indep["echo"])}
+    comm_meta = premise.analyze_community_meta(items)
+    yield {"type": "step", "name": "retrieve", "pct": 24,
+           "msg": "获得 %d 条来源（独立信源 %d 个，回声 %d 条%s）" % (
+               indep["sources"], indep["independent"], indep["echo"],
+               "，含母问题直连 %d 条" % qa_added if qa_added else "")}
+    yield {"type": "radar", "pct": 26, "independence": indep, "meta": comm_meta, "question_answers": qa_added,
+           "samples": [{"sid": i["sid"], "title": i["title"], "author": i["author"], "badge": i["badge"],
+                        "votes": i["votes"], "authority": i["authority"], "year": i["year"],
+                        "echo": i["echo"], "via": i.get("via", "zhihu_search"), "url": i["url"],
+                        "snippet": i["text"][:130]} for i in items[:6]]}
 
     yield {"type": "step", "name": "stance", "pct": 30, "msg": "拆解论断、分类并聚类立场"}
     stance_in = [{"id": i["sid"], "title": i["title"], "text": i["text"][:450], "votes": i["votes"],
@@ -433,6 +493,16 @@ async def run(topic: str) -> AsyncIterator[Dict[str, Any]]:
     rest = sorted([c for _, c in facts if c not in picked], key=lambda c: c["weight"], reverse=True)
     max_verify = 10 if rich else 7
     picked = (picked + rest)[:max_verify]
+    picked_ids = {c["id"] for c in picked}
+
+    # 第 2 阶段早吐料：立刻向前端推送立场分布 + 论断骨架，未核查的事实条目呈「取证中」占位
+    yield {"type": "skeleton", "pct": 50, "kinds": dict(kinds), "pending_ids": [c["id"] for c in picked],
+           "stances": [{"id": s["id"], "label": s["label"], "summary": s["summary"],
+                        "share": s["share"], "roles": s["roles"],
+                        "claims": [{"id": c["id"], "text": c["text"], "kind": c["kind"],
+                                    "pending": c["id"] in picked_ids,
+                                    "skipped": c["kind"] == "fact" and c["id"] not in picked_ids,
+                                    "verdict": c["verdict"]} for c in s["claims"]]} for s in stances]}
 
     yield {"type": "step", "name": "verify", "pct": 52,
            "msg": "对 %d 条事实论断做对抗式取证（%s）" % (len(picked), "支持方 / 反驳方 / 裁判" if rich else "正反双向检索 + 裁判")}
@@ -471,12 +541,16 @@ async def run(topic: str) -> AsyncIterator[Dict[str, Any]]:
     unknown = sum(1 for c in checked if c["verdict"]["label"] == "unknown")
     report = {
         "id": report_id(topic), "topic": topic, "created_at": int(time.time()), "mode": "topic", "engine": llm.config.ENGINE,
-        "queries": queries, "time_sensitive": plan.time_sensitive,
-        "stances": stances, "flags": flags, "independence": indep,
+        "queries": queries, "question_url": qurl, "time_sensitive": plan.time_sensitive,
+        "stances": stances, "flags": flags, "independence": indep, "community_meta": comm_meta,
         "kinds": dict(kinds),
         "conclusion": {"headline": conc.headline, "bullets": conc.bullets[:3]},
-        "stats": {"sources": len(items), "claims": cid, "facts": len(facts), "verified": len(checked),
-                  "unknown": unknown, "flagged": len(flags), "seconds": round(time.time() - t0, 1),
+        "stats": {"sources": len(items), "question_answers": qa_added, "claims": cid, "facts": len(facts),
+                  "verified": len(checked), "unknown": unknown, "flagged": len(flags),
+                  "seconds": round(time.time() - t0, 1),
                   "partial": quota_hit or incomplete(checked), "debate": "full" if rich else "lite", "llm": llm.active_names()},
     }
+    prems = await premise.extract_premises(topic, report)
+    if prems:
+        report["premises"] = prems
     yield {"type": "done", "pct": 100, "report": report}

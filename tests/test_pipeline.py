@@ -353,7 +353,7 @@ def test_zhihu_api_30002_raises_quota_error_without_retry(monkeypatch):
 def test_llm_think_mapping():
     from server import llm
     for fast_task in ("plan", "conclude", "advocate", "skeptic", "stance",
-                      "audit_extract", "audit_conclude", "rewrite", "fav_profile", "rank"):
+                      "audit_extract", "audit_conclude", "rewrite", "fav_profile", "rank", "premise"):
         assert llm.THINK.get(fast_task) is False
     for deep_task in ("judge", "review"):
         assert llm.THINK.get(deep_task) is True
@@ -398,3 +398,275 @@ def test_oauth_profile_rejects_http200_error_body(monkeypatch):
     monkeypatch.setattr(httpx, "AsyncClient", make_client({"uid": 123456, "fullname": "真实用户", "headline": "hi"}))
     u = asyncio.run(oauth.profile("tok"))
     assert u["fullname"] == "真实用户"
+
+
+def test_extract_question_url_formats():
+    from server.zhihu_api import extract_question_url
+    assert extract_question_url("https://www.zhihu.com/question/66889900/answer/123") == "https://www.zhihu.com/question/66889900"
+    assert extract_question_url("看看这个 https://m.zhihu.com/question/123456?utm_source=x") == "https://www.zhihu.com/question/123456"
+    assert extract_question_url("普通中文话题不包含链接") is None
+    assert extract_question_url("https://zhuanlan.zhihu.com/p/999") is None
+
+
+def test_question_answers_fused_and_three_stage_radar_sse():
+    async def go():
+        return [e async for e in pl.run("35岁程序员转行还有出路吗", question_url="https://www.zhihu.com/question/1")]
+    evs = asyncio.new_event_loop().run_until_complete(go())
+    types = [e["type"] for e in evs]
+    assert "radar" in types and "skeleton" in types and "claim" in types and types[-1] == "done"
+    assert types.index("radar") < types.index("skeleton") < types.index("claim")
+
+    radar = next(e for e in evs if e["type"] == "radar")
+    assert radar["question_answers"] >= 1 and len(radar["samples"]) >= 3 and "meta" in radar
+
+    skel = next(e for e in evs if e["type"] == "skeleton")
+    assert len(skel["stances"]) == 3 and len(skel["pending_ids"]) >= 1
+
+    claim_ev = next(e for e in evs if e["type"] == "claim")
+    assert "verdict" in claim_ev["claim"] and "sources" in claim_ev["claim"]
+
+    rep = evs[-1]["report"]
+    assert rep["stats"]["question_answers"] >= 1 and rep["question_url"] == "https://www.zhihu.com/question/1"
+    assert "community_meta" in rep
+
+
+def test_temporal_burst_and_echo_meta_analysis():
+    from server.pipeline.premise import analyze_community_meta
+
+    # 正常分散时间与高权威内容不应误报
+    normal = [
+        {"edit_time": 1700000000 + i * 86400 * 30, "votes": 120, "authority": 3, "echo": False}
+        for i in range(6)
+    ]
+    m_ok = analyze_community_meta(normal)
+    assert m_ok["burst"] is None and not m_ok["alerts"]
+
+    # 72 小时内大量低赞/低权威账号扎堆 + 高回声应输出客观提示（不乱扣帽子）
+    base = 1760000000
+    burst_items = [
+        {"edit_time": base + i * 3600, "votes": 3, "authority": 1, "echo": i >= 2}
+        for i in range(5)
+    ] + [{"edit_time": base - 86400 * 900, "votes": 500, "authority": 3, "echo": False}]
+    m_b = analyze_community_meta(burst_items)
+    assert m_b["burst"] is not None and m_b["burst"]["count"] == 5
+    assert any("时间集中度提示" in a for a in m_b["alerts"])
+    assert any("同源回声提示" in a for a in m_b["alerts"])
+    assert not any("水军" in a for a in m_b["alerts"])
+
+
+def test_premise_validator_rejects_fake_and_accepts_verified():
+    from server.pipeline.premise import validate_premises
+
+    rep = {
+        "id": "demo1",
+        "stances": [{"claims": [
+            {"id": "c1", "text": "30万以下按5%", "verdict": {"label": "supported", "evidence": {"quote": "原文1", "url": "https://gov.cn/1"}}},
+            {"id": "c2", "text": "30万以上限1.5万", "verdict": {"label": "refuted", "evidence": {"quote": "原文2", "url": "https://gov.cn/2"}}},
+            {"id": "c3", "text": "无证据论断", "verdict": {"label": "unknown", "evidence": None}},
+        ]}],
+    }
+
+    # 缺少真实证据的规则必须被拒
+    bad_raw = {
+        "dimensions": [{"id": "p", "label": "车价", "options": [{"id": "a", "label": "低"}, {"id": "b", "label": "高"}]}],
+        "rules": [
+            {"when": {"p": "a"}, "headline": "h1", "summary": "s1", "evidence_claim_id": "c3"},
+            {"when": {"p": "b"}, "headline": "h2", "summary": "s2", "evidence_claim_id": "c999"},
+        ],
+    }
+    assert validate_premises(bad_raw, rep) is None
+
+    # 仅 1 个选项的伪维度必须被拒
+    one_opt = {
+        "dimensions": [{"id": "p", "label": "车价", "options": [{"id": "a", "label": "低"}]}],
+        "rules": [{"when": {"p": "a"}, "headline": "h1", "summary": "s1", "evidence_claim_id": "c1"}],
+    }
+    assert validate_premises(one_opt, rep) is None
+
+    # 真实绑定已核对原文的规则应放行，并过滤掉不存在的 claim_id
+    good_raw = {
+        "prompt": "按车价检验",
+        "dimensions": [{"id": "p", "label": "车价", "options": [{"id": "a", "label": "30万内"}, {"id": "b", "label": "30万上"}]}],
+        "rules": [
+            {"when": {"p": "a"}, "headline": "减半征收", "summary": "按5%", "active_claims": ["c1", "c_missing"], "evidence_claim_id": "c1"},
+            {"when": {"p": "b"}, "headline": "封顶1.5万", "summary": "超额按10%", "active_claims": ["c2"], "inactive_claims": ["c1"], "evidence_claim_id": "c2"},
+        ],
+    }
+    v = validate_premises(good_raw, rep)
+    assert v is not None and len(v["rules"]) == 2
+    assert v["rules"][0]["active_claims"] == ["c1"]
+
+
+def test_premise_extract_returns_none_for_unconditional_topic():
+    from server.pipeline import premise
+    r = collect("35岁程序员转行还有出路吗")[-1]["report"]
+    # Mock 模式下返回 has_conditions=False，不应硬造假开关
+    assert asyncio.run(premise.extract_premises("普通客观常识", r)) is None
+    assert "premises" not in r
+
+
+def test_curated_premises_strictly_bound_to_verified_claims():
+    from server.pipeline.premise import CURATED_PREMISES, curated_premises_for
+    assert set(CURATED_PREMISES.keys()) == {"3254c1f91925", "905597e02799", "1c8c18c944a0"}
+    # 构造带真实 ID 的报告结构验证通过
+    fake_tax = {
+        "id": "3254c1f91925",
+        "stances": [{"claims": [
+            {"id": cid, "text": cid, "verdict": {"label": "supported", "evidence": {"quote": "原文" + cid, "url": "https://gov.cn/" + cid}}}
+            for cid in ("c1", "c2", "c3", "c4", "c5", "c7", "c8", "c9")
+        ]}],
+    }
+    p = curated_premises_for(fake_tax)
+    assert p is not None and len(p["dimensions"]) == 2 and len(p["rules"]) == 4
+    # 如果证据缺失则自动拒返
+    empty_tax = {"id": "3254c1f91925", "stances": []}
+    assert curated_premises_for(empty_tax) is None
+
+
+def test_zhihu_scenes_and_api_endpoint(monkeypatch):
+    import importlib
+    from fastapi.testclient import TestClient
+    from server import db, main, zhihu_scenes
+
+    importlib.reload(db)
+    monkeypatch.setattr(main, "db", db)
+    monkeypatch.setattr(zhihu_scenes, "db", db)
+    client = TestClient(main.app)
+
+    # 存入一份模拟完整话题报告，测试动态主站实景映射
+    rep = collect("35岁程序员转行还有出路吗")[-1]["report"]
+    db.save_report(rep, featured=1)
+    resp = client.get("/api/zhihu-scenes", params={"rid": rep["id"]})
+    assert resp.status_code == 200
+    items = resp.json()["items"]
+    assert len(items) == 1 and items[0]["report_id"] == rep["id"]
+    assert len(items[0]["claims"]) >= 2 and len(items[0]["paragraphs"]) >= 1
+
+    # 不存在的报告返回 404
+    assert client.get("/api/zhihu-scenes", params={"rid": "nonexistent"}).status_code == 404
+
+
+def test_analyze_accepts_zhihu_question_url_param(monkeypatch):
+    import importlib
+    import json
+    from fastapi.testclient import TestClient
+    from server import db, main
+
+    importlib.reload(db)
+    monkeypatch.setattr(main, "db", db)
+    client = TestClient(main.app)
+
+    url = "https://www.zhihu.com/question/66889900"
+    resp = client.get("/api/analyze", params={"topic": url})
+    assert resp.status_code == 200
+    evs = [json.loads(l[6:]) for l in resp.text.splitlines() if l.startswith("data: ")]
+    assert any(e["type"] == "radar" for e in evs) and evs[-1]["type"] == "done"
+    assert evs[-1]["report"]["question_url"] == url
+
+
+def test_report_endpoint_enriches_curated_premises_readonly(monkeypatch):
+    import importlib
+    from fastapi.testclient import TestClient
+    from server import db, main
+
+    importlib.reload(db)
+    monkeypatch.setattr(main, "db", db)
+    client = TestClient(main.app)
+
+    rep = {
+        "id": "1c8c18c944a0", "topic": "考公年龄限制35岁放宽了吗", "created_at": 1700000000,
+        "stances": [{"claims": [
+            {"id": cid, "text": cid, "verdict": {"label": "supported", "evidence": {"quote": "原文" + cid, "url": "https://gov.cn/" + cid}}}
+            for cid in ("c1", "c3", "c4", "c5", "c6")
+        ]}],
+        "flags": [], "conclusion": {"headline": "h", "bullets": []}, "stats": {"partial": False},
+    }
+    db.save_report(rep, featured=1)
+    r = client.get("/api/reports/1c8c18c944a0").json()
+    assert "premises" in r and len(r["premises"]["rules"]) == 4
+    # 验证未污染 SQLite 原体
+    assert "premises" not in db.get_report("1c8c18c944a0")
+
+
+def test_zhihu_scenes_curated_three_scenarios_with_editor_rewrites(monkeypatch):
+    import importlib
+    from server import db, zhihu_scenes
+
+    importlib.reload(db)
+    monkeypatch.setattr(zhihu_scenes, "db", db)
+
+    # 构造 3 组最小化真实结构报告，验证 3 个主站实景全部从 DB 动态生成
+    def mk_topic(rid, topic, cids):
+        return {
+            "id": rid, "topic": topic, "mode": "topic", "created_at": 1700000000,
+            "stances": [{"id": "st1", "label": "立场", "summary": "s", "share": 1.0, "roles": {}, "claims": [
+                {"id": cid, "text": "论断" + cid, "kind": "fact", "sources": [],
+                 "verdict": {"label": "outdated" if cid in ("c5", "c18", "c16") else "refuted" if cid in ("c8", "c9", "c3") else "supported",
+                             "reason": "依据", "confidence": {"level": "high", "independent": 2, "reasons": []},
+                             "evidence": {"quote": "真实核对原文" + cid, "url": "https://gov.cn/" + cid, "title": "官方", "year": 2026, "authority": 4}}}
+                for cid in cids
+            ]}],
+            "flags": [], "conclusion": {"headline": "h", "bullets": []}, "stats": {"sources": 5, "partial": False},
+        }
+
+    db.save_report(mk_topic("905597e02799", "房贷利率现在是多少", ["c1", "c5", "c7", "c8", "c9", "c10", "c12", "c16", "c18"]), featured=1)
+    db.save_report(mk_topic("3254c1f91925", "新能源汽车购置税减免政策现在是什么情况", ["c1", "c2", "c3", "c4", "c5", "c7", "c8", "c9"]), featured=1)
+    db.save_report(mk_topic("1c8c18c944a0", "考公年龄限制35岁放宽了吗", ["c1", "c3", "c4", "c5", "c6"]), featured=1)
+    draft_txt = "考公的年龄上限一直是35周岁。个税起征点是每月5000元。"
+    db.save_report({
+        "id": "9303db1dd4bb", "kind": "audit", "mode": "draft", "mode_label": "答前自检", "topic": "示例草稿",
+        "input_text": draft_txt, "created_at": 1700000000, "conclusion": {"headline": "h", "bullets": []},
+        "stats": {"traceable_rate": 0.5, "verified": 2, "supported": 1, "partial": False},
+        "claims": [
+            {"id": "c3", "text": "考公的年龄上限一直是35周岁", "kind": "fact", "span": [0, 14], "sources": [],
+             "verdict": {"label": "outdated", "reason": "已放宽至38周岁", "confidence": {"level": "high", "independent": 2, "reasons": []},
+                         "evidence": {"quote": "放宽至38周岁", "url": "https://cnr.cn/1", "title": "央广网", "year": 2025, "authority": 4}}},
+            {"id": "c9", "text": "个税起征点是每月5000元", "kind": "fact", "span": [15, 27], "sources": [],
+             "verdict": {"label": "supported", "reason": "一致", "confidence": {"level": "high", "independent": 2, "reasons": []},
+                         "evidence": {"quote": "提至每月5000元", "url": "https://cnr.cn/2", "title": "央广网", "year": 2018, "authority": 4}}},
+        ],
+        "advice": [{"claim_id": "c3", "label": "outdated", "text": "考公的年龄上限一直是35周岁", "action": "更新",
+                    "rewrite": {"text": "国考一般报考者上限已从35周岁调整为38周岁", "url": "https://cnr.cn/1", "title": "央广网", "year": 2025, "quote": "放宽至38周岁"}}],
+    }, featured=2)
+
+    scenes = zhihu_scenes.list_curated_scenes()
+    assert [s["id"] for s in scenes] == ["mortgage", "nev_tax", "kaogong_editor"]
+    assert all(s["premises"] is not None for s in scenes)
+    assert scenes[2]["editor_draft"]["rewrites"]["c3"]["text"].endswith("38周岁")
+    # 防止 audit_r(c1..cN) 与 topic_r(extra_claims) 发生 claim ID 碰撞覆盖
+    kg = scenes[2]
+    main_ids = {c["id"] for c in kg["claims"]}
+    extra_ids = {c["id"] for c in kg["extra_claims"]}
+    assert main_ids and extra_ids and main_ids.isdisjoint(extra_ids)
+    assert all(r["evidence_claim_id"] in extra_ids for r in kg["premises"]["rules"])
+    # 动态审计报告同样支持映射为主站实景 (#/zhihu/a/:id)
+    dyn = zhihu_scenes.build_scene_from_report(db.get_report("9303db1dd4bb"))
+    assert dyn["id"] == "audit:9303db1dd4bb" and dyn["editor_draft"]["rewrites"]["c3"]
+
+
+def test_demo_page_privacy_and_range_media_streaming(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from server import config, main
+
+    media_dir = tmp_path / "media"
+    media_dir.mkdir()
+    sample_bytes = b"0123456789abcdefghijklmnopqrstuvwxyz"
+    (media_dir / "demo-web.mp4").write_bytes(sample_bytes)
+    monkeypatch.setattr(config, "MEDIA_DIR", media_dir)
+    client = TestClient(main.app)
+
+    # /demo GET & HEAD 均返回 200，且不暴露外链仓库或本地调试地址
+    assert client.head("/demo").status_code == 200
+    resp = client.get("/demo")
+    assert resp.status_code == 200
+    html = resp.text.lower()
+    assert "verilens" in html and "<video" in html and "/media/demo-web.mp4" in html
+    for forbidden in ("github.com", "127.0.0.1", "localhost"):
+        assert forbidden not in html, f"Unexpected link in /demo: {forbidden}"
+
+    # /media/demo-web.mp4 原生支持 HTTP 206 Range 拖拽缓冲，非白名单返回 404
+    r206 = client.get("/media/demo-web.mp4", headers={"Range": "bytes=0-15"})
+    assert r206.status_code == 206
+    assert r206.content == sample_bytes[:16]
+    assert "bytes 0-15/" in r206.headers.get("content-range", "")
+    assert client.get("/media/secret.env").status_code == 404

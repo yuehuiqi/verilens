@@ -63,6 +63,7 @@ ENGINE = "r7"  # 写入每份报告；改动取证、分级、裁判逻辑时递
 DATA_DIR = Path(env("DATA_DIR", str(ROOT / "data")))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "app.db"
+MEDIA_DIR = Path(env("MEDIA_DIR", str(DATA_DIR.parent / "media")))
 
 REPORT_TTL = int(env("REPORT_TTL", str(24 * 3600)))
 API_CACHE_TTL = int(env("API_CACHE_TTL", str(6 * 3600)))

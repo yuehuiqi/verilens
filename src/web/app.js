@@ -1,6 +1,9 @@
 // 无构建依赖的单页应用。所有动态文本一律经 textContent / createTextNode 写入，防 XSS。
 import { roleMatrix, driftAxis, ROLE_ORDER, ROLE_NAME, ROLE_COLOR, TIER } from "/static/viz.js";
 import { qrMatrix } from "/static/qr.js";
+import { buildPremiseBox } from "/static/premise.js";
+import { renderZhihuScenes, clearSelPop } from "/static/zhihu_view.js";
+
 const $ = (s, r = document) => r.querySelector(s);
 const V = {
   supported: { t: "有据", c: "var(--ok)" }, outdated: { t: "已过时", c: "var(--old)" },
@@ -27,20 +30,25 @@ function h(tag, attrs = {}, ...kids) {
 }
 const safeUrl = (u) => (/^https?:\/\//.test(u || "") ? u : "#");
 const ymd = (ts) => new Date(ts * 1000).toLocaleDateString("zh-CN");
-const mount = (...n) => { document.querySelectorAll(".overlay").forEach((o) => o.remove()); $("#app").replaceChildren(...n.filter(Boolean)); window.scrollTo(0, 0); };
+const mount = (...n) => {
+  clearSelPop();
+  document.querySelectorAll(".overlay").forEach((o) => o.remove());
+  $("#app").replaceChildren(...n.filter(Boolean));
+  window.scrollTo(0, 0);
+};
 async function jget(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status);
   return r.json();
 }
-const stamp = (label, extra = "") => h("span", { class: "stamp s-" + label + " " + extra }, V[label].t);
-const softStamp = (label) => h("span", { class: "stamp soft" }, label === "skipped" ? "未核查" : V[label].t);
+const stamp = (label, extra = "") => h("span", { class: "stamp s-" + label + " " + extra }, (V[label] || V.unknown).t);
+const softStamp = (label) => h("span", { class: "stamp soft" }, label === "skipped" ? "未核查" : (V[label] || V.unknown).t);
 const trimEnd = (t) => (t || "").replace(/[。；，、\s]+$/, "");
-const cutText = (t, n) => (t.length > n ? t.slice(0, n) + "…" : t);
-// 每次切换页面自增；异步任务回来时若已不在原页面，就不再改动界面
+const cutText = (t, n) => (t && t.length > n ? t.slice(0, n) + "…" : t || "");
 let epoch = 0, liveES = null;
+
 async function copyText(t) {
-  try { await navigator.clipboard.writeText(t); return true; } catch { /* 非 HTTPS 页面没有剪贴板接口，走旧方法 */ }
+  try { await navigator.clipboard.writeText(t); return true; } catch { /* 非 HTTPS 走降级方案 */ }
   const ta = h("textarea", { style: "position:fixed;opacity:0" }); ta.value = t; document.body.append(ta); ta.select();
   let ok = false; try { ok = document.execCommand("copy"); } catch { ok = false; }
   ta.remove(); return ok;
@@ -49,12 +57,30 @@ function copyBtn(label, t) {
   const b = h("button", { class: "linkbtn", onclick: async () => { b.textContent = (await copyText(t)) ? "已复制" : "复制失败，请手动选取"; setTimeout(() => (b.textContent = label), 2000); } }, label);
   return b;
 }
-function hint(el, msg) { // 表单内联提示，替代 alert
+function hint(el, msg) {
   const old = el.parentNode.querySelector(".formhint"); if (old) old.remove();
   el.after(h("p", { class: "formhint", role: "alert" }, msg));
 }
 
-// 判定分布条：只统计被核查的事实论断
+// ---------- 宣纸 / 暗房双主题 ----------
+function initTheme() {
+  const btn = $("#themeToggle");
+  if (!btn) return;
+  const sync = () => {
+    const dark = document.documentElement.dataset.theme === "dark";
+    btn.textContent = dark ? "宣纸" : "暗房";
+    btn.setAttribute("aria-pressed", String(dark));
+  };
+  btn.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "" : "dark";
+    if (next) document.documentElement.dataset.theme = next;
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem("zzj_theme", next || "light"); } catch {}
+    sync();
+  });
+  sync();
+}
+
 function tallyOf(r) {
   const cnt = {}; let n = 0;
   r.stances.forEach((s) => s.claims.forEach((c) => {
@@ -67,47 +93,111 @@ function tallyBar(cnt, n) {
     ...CHECKED.filter((k) => cnt[k]).map((k) => h("i", { style: `width:${(cnt[k] / n) * 100}%;background:${V[k].c}`, title: V[k].t + " " + cnt[k] })));
 }
 
-// ---------- 首页 ----------
+// ---------- 首页（3 秒交互显影标本 + 信任条 + 3 大场景直达卡） ----------
 async function home() {
-  const input = h("input", { placeholder: "输入一个话题或一个说法，例如：赛力斯销量为什么腰斩", maxlength: 80, "aria-label": "话题" });
+  const input = h("input", { placeholder: "输入话题或粘贴知乎问题链接，例如：房贷利率现在是多少", maxlength: 140, "aria-label": "话题或知乎问题链接" });
   const go = () => { const t = input.value.trim(); if (t.length >= 2) location.hash = "#/q/" + encodeURIComponent(t); };
   input.addEventListener("keydown", (e) => e.key === "Enter" && go());
   const list = h("div", { class: "rows" }, h("div", { class: "empty" }, "加载中…"));
   const hot = h("ul", { class: "hot" }, h("li", {}, "加载中…"));
   const specimen = h("div", { hidden: true }), trust = h("div", { hidden: true });
+  const my = epoch;
+
   mount(
     h("section", { class: "hero" },
       h("h1", {}, "每个结论，都有出处"),
-      h("p", { class: "lead" }, "把知乎上的回答拆成一条条论断，用全网的原文证据逐条核对。有据的盖章，过时的标出来，查不到的老实说查不到。"),
+      h("p", { class: "lead" }, "把知乎上的高赞回答或 AI 回答拆成原子论断，用全网原文逐条核对。有据的盖章，过时的标出来，查不到的老实说查不到。"),
       h("div", { class: "ask" }, input, h("button", { class: "btn", onclick: go }, "开始体检")),
-      h("p", { class: "quick" }, "也可以：", h("a", { href: "#/audit" }, "审计一段 AI 回答"), h("a", { href: "#/pk" }, "直答与普通 AI 同题 PK"), h("a", { href: "#/eval" }, "骗一骗我们的引用核对")),
-      specimen, trust),
-    h("h2", { class: "sec" }, "精选体检"), h("p", { class: "sub" }, "点开即看，不用等待。按固定规则筛选：弃权不超过四成，至少有一条带原文的「已过时」或「有反例」，上首页前人工复核过引文。"), list,
-    h("h2", { class: "sec" }, "今日知乎热榜"), h("p", { class: "sub" }, "选一条，现场体检。适合选择含数据、政策或事实争议的议题，纯闲聊或菜谱类问题较少包含可核查事实。"), hot);
+      h("p", { class: "quick" }, "直达：",
+        h("a", { href: "#/zhihu" }, "知乎主站实景嵌入"),
+        h("a", { href: "#/audit" }, "审计 AI 与答前自检"),
+        h("a", { href: "#/pk" }, "直答 vs 普通 AI 同题 PK"),
+        h("a", { href: "#/eval" }, "骗一骗引用核对")),
+      specimen,
+      trust,
+      h("div", { class: "entry-grid" },
+        h("a", { class: "entry-card", href: "#/zhihu" },
+          h("span", { class: "ec-tag" }, "主站原生形态"),
+          h("strong", {}, "知乎回答页与编辑器实景"),
+          h("p", {}, "一键拨动「信任层」显影过时与算错账，支持划词核查与答主发前实时修订。"),
+          h("span", { class: "ec-go" }, "进入主站实景 →")),
+        h("a", { class: "entry-card", href: "#/r/3254c1f91925" },
+          h("span", { class: "ec-tag" }, "条件化核查"),
+          h("strong", {}, "观点体检与前提分水岭"),
+          h("p", {}, "立场占比、时间漂移轴，加 0ms 本地前提检验（如车价 ≤30 万 vs 50 万）。"),
+          h("span", { class: "ec-go" }, "体验购置税体检 →")),
+        h("a", { class: "entry-card", href: "#/pk/3f05d607c123/fa7279f694dc" },
+          h("span", { class: "ec-tag" }, "可追溯标尺"),
+          h("strong", {}, "知乎直答审计与同题 PK"),
+          h("p", {}, "用同一套 r7 引擎量化事实可追溯率，不预设谁赢，原样呈现逐条出处。"),
+          h("span", { class: "ec-go" }, "查看同题 PK →")))),
+    h("h2", { class: "sec" }, "精选体检"),
+    h("p", { class: "sub" }, "点开即看，不用等待。按固定规则筛选：弃权不超过四成，至少有一条带原文的「已过时」或「有反例」，上首页前人工复核过引文。其中房贷利率、新能源车购置税、考公年龄限制已附「前提分水岭」检验器。"),
+    list,
+    h("h2", { class: "sec" }, "今日知乎热榜"),
+    h("p", { class: "sub" }, "选一条即刻联动母问题回答摘要与站内搜索现场体检。适合选择含数据、政策或事实争议的议题，纯闲聊或菜谱类问题较少包含可核查事实。"),
+    hot);
+
   jget("/api/highlight").then(({ item: x }) => {
-    if (!x) return;
-    specimen.className = "specimen"; specimen.hidden = false;
-    specimen.append(h("div", { class: "src" }, "报告库里的一条真实核查，来自「" + x.topic + "」"),
-      h("a", { class: "line", href: "#/r/" + x.report_id + "/" + x.claim_id }, trimEnd(x.text)),
-      h("span", { class: "stampwrap" }, stamp(x.label, "drop")),
-      h("blockquote", {}, h("mark", {}, x.quote)),
-      h("div", { class: "by" }, h("span", { class: "tier t" + x.authority }, TIER[x.authority].code), " ",
-        h("a", { href: safeUrl(x.url), target: "_blank", rel: "noopener noreferrer" }, x.title), x.year ? "，" + x.year + " 年" : ""));
+    if (!x || my !== epoch) return;
+    let revealed = true;
+    const renderSpec = () => {
+      specimen.className = "hero-lens" + (revealed ? " revealed" : "");
+      specimen.hidden = false;
+      specimen.replaceChildren(...[
+        h("div", { class: "hero-lens-head" },
+          h("span", { class: "src" }, "真实核查标本 · 来自「" + x.topic + "」"),
+          h("div", { class: "seg-toggle", role: "tablist", "aria-label": "原貌与显影对比" },
+            h("button", { type: "button", class: !revealed ? "on" : "", onclick: () => { revealed = false; renderSpec(); } }, "未核查原貌"),
+            h("button", { type: "button", class: revealed ? "on" : "", onclick: () => { revealed = true; renderSpec(); } }, "真知镜显影"))),
+        h("a", { class: "line", href: "#/r/" + x.report_id + "/" + x.claim_id }, trimEnd(x.text)),
+        revealed ? h("span", { class: "stampwrap" }, stamp(x.label, "drop")) : null,
+        revealed ? h("div", { class: "reveal-body" },
+          x.reason ? h("div", { style: "font-size:13.5px;color:var(--ink2);margin-bottom:6px" }, x.reason) : null,
+          h("blockquote", {}, h("mark", {}, x.quote)),
+          h("div", { class: "by" },
+            h("span", { class: "tier t" + x.authority }, (TIER[x.authority] || TIER[2]).code),
+            h("a", { href: safeUrl(x.url), target: "_blank", rel: "noopener noreferrer" }, x.title),
+            x.year ? h("span", {}, x.year + " 年") : null,
+            h("a", { href: "#/zhihu/r/" + x.report_id, style: "margin-left:auto" }, "在主站实景查看 →")))
+          : h("p", { class: "raw-hint" }, "未开启核查层时，这句话看起来数据完整、算账清晰；点右上角「真知镜显影」核对税务原文。"),
+      ].filter(Boolean));
+    };
+    renderSpec();
   }).catch(() => {});
+
   jget("/api/eval").then(({ metrics: m }) => {
+    if (my !== epoch) return;
     trust.className = "trust"; trust.hidden = false;
-    trust.append(...[[m.citation_verifiable, "引用可在原文定位"], [m.false_support + " 次", "把错的判成有据"], [(m.decisive_precision * 100).toFixed(1) + "%", "明确结论准确率"]]
-      .map(([v, t]) => h("a", { href: "#/eval" }, h("b", {}, v), t)), h("span", {}, "第 " + m.round + " 轮评测，" + m.total + " 条人工标注；复跑结果与错例一并公开"));
+    trust.append(...[
+      [m.citation_verifiable, "引用可在原文定位"],
+      [m.false_support + " 次", "把错的判成有据"],
+      [(m.decisive_precision * 100).toFixed(1) + "%", "明确结论准确率"],
+    ].map(([v, t]) => h("a", { href: "#/eval" }, h("b", {}, v), t)),
+      h("span", {}, "第 " + m.round + " 轮评测 · " + m.total + " 条人工标注 · 6 次复跑与错例公开"));
   }).catch(() => {});
+
   jget("/api/reports?featured=true").then(({ items }) => {
+    if (my !== epoch) return;
     list.replaceChildren(...(items.length ? items.map(reportRow) : [h("div", { class: "empty" }, "还没有报告，在上方输入一个话题开始第一次体检。")]));
   }).catch(() => list.replaceChildren(h("div", { class: "empty" }, "报告库暂时无法访问，请稍后刷新。")));
+
   const casualHot = /吃啥|吃什么|做什么菜|怎么做[吃菜饭面汤]|好吃吗|美食|食谱|菜谱|穿搭|发型|颜值|恋爱|相亲|表白|星座|运势|追剧|剧透|好听的歌|推荐.*电影/;
   jget("/api/hot").then(({ items }) => {
+    if (my !== epoch) return;
     const ordered = [...items.filter((it) => !casualHot.test(it.title || "")), ...items.filter((it) => casualHot.test(it.title || ""))];
-    hot.replaceChildren(...(ordered.length ? ordered.slice(0, 15).map((it) => h("li", {}, h("button", { onclick: () => (location.hash = "#/q/" + encodeURIComponent(it.title)) }, it.title), h("span", {}, "现场体检"))) : [h("li", {}, "热榜暂时无法访问，可以直接在上方输入话题。")]));
+    hot.replaceChildren(...(ordered.length ? ordered.slice(0, 15).map((it) => h("li", {},
+      h("button", {
+        onclick: () => {
+          const q = it.url ? "?qurl=" + encodeURIComponent(it.url) : "";
+          location.hash = "#/q/" + encodeURIComponent(it.title) + q;
+        },
+      }, it.title),
+      h("span", {}, it.url && /\/question\/\d+/.test(it.url) ? "母问题直连体检" : "现场体检")))
+      : [h("li", {}, "热榜暂时无法访问，可以直接在上方输入话题。")]));
   }).catch(() => hot.replaceChildren(h("li", {}, "热榜暂时无法访问，可以直接在上方输入话题。")));
 }
+
 function reportRow(r) {
   const s = r.stats || {};
   return h("div", { class: "row", tabindex: 0, role: "link", onclick: () => (location.hash = "#/r/" + r.id), onkeydown: (e) => e.key === "Enter" && (location.hash = "#/r/" + r.id) },
@@ -117,96 +207,180 @@ function reportRow(r) {
       h("div", { class: "tally-note" }, "核查 " + (s.verified || 0) + " 条" + (r.counts ? "，有据 " + (r.counts.supported || 0) : "") + (s.flagged ? "，需留意 " + s.flagged : ""))));
 }
 
-// ---------- 生成过程 ----------
-function analyze(topic) {
+// ---------- 支柱三：三段式雷达渐进流式体检 ----------
+function analyze(topic, qurl = "") {
   const steps = h("ul", { class: "steps" });
   const fill = h("i");
-  const live = h("div", { class: "live" });
-  mount(h("div", { class: "prog" }, h("h2", {}, topic), h("div", { class: "bar" }, fill), steps, live,
-    h("p", { class: "sub" }, "每一步都基于真实检索，通常需要 1–2 分钟，核查完一条会立即显示。")));
-  const es = liveES = new EventSource("/api/analyze?topic=" + encodeURIComponent(topic));
-  let last = "", finished = false;
+  const stage = h("div", { class: "radar-stage" });
+  const radarSlot = h("div"), skelSlot = h("div"), fallbackLive = h("div", { class: "live" });
+  stage.append(radarSlot, skelSlot, fallbackLive);
+
+  mount(h("div", { class: "prog" },
+    h("h2", {}, topic),
+    h("div", { class: "bar" }, fill),
+    steps,
+    h("p", { class: "sub" }, "每一步都基于真实检索，通常需要 1–2 分钟；首批社区原声约 3 秒抵达，核查完任意一条即可提前点击展开原文。"),
+    stage));
+
+  const apiUrl = "/api/analyze?topic=" + encodeURIComponent(topic) + (qurl ? "&qurl=" + encodeURIComponent(qurl) : "");
+  const es = liveES = new EventSource(apiUrl);
+  let last = "", finished = false, hasSkel = false;
+  const skelSlots = {}; // claim_id -> container div
+  const liveRows = {};
+
   es.onmessage = (e) => {
     const ev = JSON.parse(e.data);
     if (ev.type === "step") {
       fill.style.width = ev.pct + "%";
       if (ev.msg !== last) { steps.append(h("li", {}, ev.msg)); last = ev.msg; }
-    } else if (ev.type === "claim") {
+    } else if (ev.type === "radar") {
+      // 第 1 阶段（约 3 秒）：社区原声雷达 + MinHash 独立性 + 客观时间集中度元数据
       fill.style.width = ev.pct + "%";
-      const c = ev.claim, cf = { high: "可信度高", medium: "可信度中", low: "可信度低" }[c.confidence] || "";
-      live.append(h("div", { class: "lrow" }, h("span", { class: "lt" }, c.text), stamp(c.label, "drop"), cf ? h("span", { class: "lc" }, cf) : null));
+      const ind = ev.independence || { sources: 0, independent: 0, echo: 0 };
+      const meta = ev.meta || { alerts: [] };
+      const qaNote = ev.question_answers ? " · 融合母问题直连回答 " + ev.question_answers + " 条" : "";
+      radarSlot.replaceChildren(h("section", { class: "radar-card" },
+        h("h3", {}, "阶段一 · 社区原声雷达",
+          h("em", {}, "独立信源 " + ind.independent + "/" + ind.sources + (ind.echo ? "，已折权同源回声 " + ind.echo + " 条" : "") + qaNote)),
+        h("div", { class: "tally" }, h("i", { style: `width:${(ind.independent / Math.max(ind.sources, 1)) * 100}%;background:var(--ok)` })),
+        ...(meta.alerts || []).map((a) => h("div", { class: "meta-alert" }, a)),
+        h("div", { class: "radar-grid" }, ...(ev.samples || []).map((s) =>
+          h("div", { class: "radar-item" },
+            h("div", { class: "ri-head" },
+              h("span", {}, (s.author || "匿名") + (s.badge ? " · " + cutText(s.badge, 12) : "")),
+              h("span", { class: "num" }, (s.via === "question_answers" ? "母问题直连" : s.votes + " 赞") + (s.year ? " · " + s.year : ""))),
+            h("div", { class: "ri-t" }, cutText(s.title, 34), s.echo ? h("span", { class: "echo" }, " [回声折权]") : null),
+            h("div", { class: "ri-s" }, cutText(s.snippet, 72)))))));
+    } else if (ev.type === "skeleton") {
+      // 第 2 阶段（约 10–15 秒）：立场分布 + 待核查事实论断骨架
+      hasSkel = true;
+      fill.style.width = ev.pct + "%";
+      const stCol = {}; (ev.stances || []).forEach((s, i) => (stCol[s.id] = STANCE_COLORS[i % 4]));
+      const card = h("section", { class: "radar-card" },
+        h("h3", {}, "阶段二 · 观点骨架与实时落印台", h("em", {}, "每核查完一条即可提前点开核对原文")),
+        h("div", { class: "spectrum" }, ...(ev.stances || []).map((s) =>
+          h("a", { href: "#", onclick: (x) => x.preventDefault(), style: `width:${s.share * 100}%;background:${stCol[s.id]}`, title: s.label }, Math.round(s.share * 100) + "%"))),
+        h("div", { class: "legend", style: "margin-bottom:10px" }, ...(ev.stances || []).map((s) =>
+          h("span", {}, h("i", { style: "background:" + stCol[s.id] }), s.label))));
+
+      (ev.stances || []).forEach((s) => {
+        const listEl = h("div", { style: "margin-top:10px" },
+          h("div", { style: "font:700 14.5px var(--serif);color:var(--ink2);margin-bottom:4px" }, s.label + "（约 " + Math.round(s.share * 100) + "%）"));
+        (s.claims || []).forEach((c) => {
+          const holder = h("div", { class: "skel-claim" });
+          if (c.pending) {
+            holder.append(h("div", { class: "sk-wait" },
+              h("span", { class: "ct" }, c.text),
+              h("span", { class: "pending-pill" }, h("i"), "对抗取证中")));
+            skelSlots[c.id] = holder;
+          } else if (c.kind !== "fact") {
+            holder.append(h("div", { class: "sk-wait" },
+              h("span", { class: "ct" }, c.text),
+              softStamp(c.kind)));
+          } else {
+            holder.append(h("div", { class: "sk-wait" },
+              h("span", { class: "ct" }, c.text),
+              softStamp("skipped")));
+          }
+          listEl.append(holder);
+        });
+        card.append(listEl);
+      });
+      skelSlot.replaceChildren(card);
+    } else if (ev.type === "claim") {
+      // 第 3 阶段：在骨架对应行原地落印，并立即允许点击展开完整原文抽屉
+      fill.style.width = ev.pct + "%";
+      const c = ev.claim;
+      if (hasSkel && skelSlots[c.id] && c.verdict) {
+        const fullClaim = { id: c.id, text: c.text, kind: "fact", verdict: c.verdict, sources: c.sources || [], freshness: c.freshness };
+        const el = makeClaim(fullClaim, liveRows);
+        const stEl = el.querySelector(".stamp");
+        if (stEl) stEl.classList.add("drop");
+        skelSlots[c.id].replaceChildren(el);
+      } else {
+        const cf = { high: "可信度高", medium: "可信度中", low: "可信度低" }[c.confidence] || "";
+        fallbackLive.append(h("div", { class: "lrow" }, h("span", { class: "lt" }, c.text), stamp(c.label, "drop"), cf ? h("span", { class: "lc" }, cf) : null));
+      }
     } else if (ev.type === "done") {
-      finished = true; es.close(); history.replaceState(null, "", "#/r/" + ev.report.id); view(ev.report, ev.notice);
+      finished = true; es.close();
+      history.replaceState(null, "", "#/r/" + ev.report.id);
+      view(ev.report, ev.notice);
     } else if (ev.type === "error") {
       finished = true; es.close();
-      mount(h("div", { class: "err" }, h("b", {}, "没能完成体检。"), " " + ev.msg, h("p", {}, h("button", { class: "linkbtn", onclick: () => route() }, "重试"), "　", h("a", { href: "#/" }, "看精选报告"))));
+      mount(h("div", { class: "err" }, h("b", {}, "没能完成体检。"), " " + ev.msg,
+        h("p", {}, h("button", { class: "linkbtn", onclick: () => route() }, "重试"), "　", h("a", { href: "#/" }, "看精选报告"))));
     }
   };
-  es.onerror = () => { if (finished) return; es.close(); mount(h("div", { class: "err" }, h("b", {}, "连接中断。"), " 请检查网络后重试。", h("p", {}, h("button", { class: "linkbtn", onclick: () => route() }, "重试"), "　", h("a", { href: "#/" }, "看精选报告")))); };
+  es.onerror = () => {
+    if (finished) return;
+    es.close();
+    mount(h("div", { class: "err" }, h("b", {}, "连接中断。"), " 请检查网络后重试。",
+      h("p", {}, h("button", { class: "linkbtn", onclick: () => route() }, "重试"), "　", h("a", { href: "#/" }, "看精选报告"))));
+  };
 }
 
-// ---------- 报告 ----------
+// ---------- 报告页（含前提分水岭 + 交互联动图表 + 主站实景直达） ----------
 function excerptEl(ex) {
   if (!ex) return null;
-  const [a, b] = ex.hl, t = [...ex.text], cut = (i, j) => t.slice(i, j).join(""); // 服务端按字符计位，含 emoji 时与 UTF-16 下标不同
+  const [a, b] = ex.hl, t = [...ex.text], cut = (i, j) => t.slice(i, j).join("");
   return h("div", { class: "evq" }, ex.head ? "…" : "", cut(0, a), h("mark", {}, cut(a, b)), cut(b), ex.tail ? "…" : "");
 }
 let noteSeq = 0;
 function makeClaim(c, rows) {
-    const v = c.verdict, isFact = c.kind === "fact", checked = isFact && !v.skipped;
-    const uid = "n" + ++noteSeq; // PK 页左右两栏的论断编号会重复，用自增号保证 id 唯一
-    const note = h("div", { class: "note", hidden: true, id: uid });
-    const open = () => {
-      const was = note.hidden;
-      note.hidden = !was; btn.setAttribute("aria-expanded", String(was));
-      if (was && !note.dataset.built) { buildNote(); note.dataset.built = "1"; }
-    };
-    const buildNote = () => {
-      const ev = v.evidence;
-      note.append(h("p", {}, v.reason));
-      if (ev) {
-        const parts = ev.quote.split("⋯"), t = TIER[ev.authority] || TIER[2];
-        const pool = v.evidence_pool || 0, indep = v.independent_evidence ?? null;
-        const nfold = indep !== null && pool ? Math.max(pool - indep, 0) : 0, same = ev.folded || [];
-        const fold = h("div", { class: "foldlist", hidden: true }, ...same.map((f) => h("div", {}, h("span", { class: "tier t" + f.authority }, (TIER[f.authority] || TIER[2]).code), " ",
-          h("a", { href: safeUrl(f.url), target: "_blank", rel: "noopener noreferrer" }, f.title))));
-        note.append(h("div", { class: "drawer" },
-          h("div", { class: "dhead" }, h("span", { class: "tier t" + ev.authority, title: t.name }, t.code + " " + t.name),
-            h("a", { href: safeUrl(ev.url), target: "_blank", rel: "noopener noreferrer" }, ev.title), ev.year ? h("span", { class: "evsrc" }, "　" + ev.year + " 年") : null),
-          h("h4", {}, "来源原文（高亮处为程序逐句核对命中的原文" + (parts.length > 1 ? "，共 " + parts.length + " 处" : "") + "）"),
-          excerptEl(ev.excerpt) || h("div", { class: "evq" }, h("mark", {}, parts[0])),
-          ...parts.slice(1).map((part, i) => h("div", { class: "evq" }, "另一处 " + (i + 2) + "：", h("mark", {}, part))),
-          indep === null ? null : same.length ? h("button", { class: "foldbar", "aria-expanded": "false", onclick: (e) => { fold.hidden = !fold.hidden; e.currentTarget.setAttribute("aria-expanded", String(!fold.hidden)); } },
-            h("b", {}, "独立信源 " + indep + " 个"), "（" + same.length + " 篇与本条证据内容近似，MinHash 判为同源，只算一个信源，点击展开）")
-            : h("div", { class: "foldbar static" }, h("b", {}, "独立信源 " + indep + " 个"), nfold ? "（检索到 " + pool + " 条证据，其中 " + nfold + " 条与别的来源近似，已合并计数）" : "（检索到 " + pool + " 条证据，互不重复）"),
-          fold));
-        if ((v.label === "outdated" || v.label === "refuted") && c.sources && c.sources.length) note.append(commentBox(c, ev));
-        if (c.freshness && c.freshness.evidence_year && c.freshness.community_year) {
-          note.append(h("p", { class: "evsrc" }, "时效对照：社区内容最后更新于 " + c.freshness.community_year + " 年，证据发布于 " + c.freshness.evidence_year + " 年。"));
-        }
+  const v = c.verdict, isFact = c.kind === "fact", checked = isFact && !v.skipped;
+  const uid = "n" + ++noteSeq;
+  const note = h("div", { class: "note", hidden: true, id: uid });
+  const open = () => {
+    const was = note.hidden;
+    note.hidden = !was; btn.setAttribute("aria-expanded", String(was));
+    if (was && !note.dataset.built) { buildNote(); note.dataset.built = "1"; }
+  };
+  const buildNote = () => {
+    const ev = v.evidence;
+    note.append(h("p", {}, v.reason));
+    if (ev) {
+      const parts = ev.quote.split("⋯"), t = TIER[ev.authority] || TIER[2];
+      const pool = v.evidence_pool || 0, indep = v.independent_evidence ?? null;
+      const nfold = indep !== null && pool ? Math.max(pool - indep, 0) : 0, same = ev.folded || [];
+      const fold = h("div", { class: "foldlist", hidden: true }, ...same.map((f) => h("div", {}, h("span", { class: "tier t" + f.authority }, (TIER[f.authority] || TIER[2]).code), " ",
+        h("a", { href: safeUrl(f.url), target: "_blank", rel: "noopener noreferrer" }, f.title))));
+      note.append(h("div", { class: "drawer" },
+        h("div", { class: "dhead" }, h("span", { class: "tier t" + ev.authority, title: t.name }, t.code + " " + t.name),
+          h("a", { href: safeUrl(ev.url), target: "_blank", rel: "noopener noreferrer" }, ev.title), ev.year ? h("span", { class: "evsrc" }, "　" + ev.year + " 年") : null),
+        h("h4", {}, "来源原文（高亮处为程序逐句核对命中的原文" + (parts.length > 1 ? "，共 " + parts.length + " 处" : "") + "）"),
+        excerptEl(ev.excerpt) || h("div", { class: "evq" }, h("mark", {}, parts[0])),
+        ...parts.slice(1).map((part, i) => h("div", { class: "evq" }, "另一处 " + (i + 2) + "：", h("mark", {}, part))),
+        indep === null ? null : same.length ? h("button", { class: "foldbar", "aria-expanded": "false", onclick: (e) => { fold.hidden = !fold.hidden; e.currentTarget.setAttribute("aria-expanded", String(!fold.hidden)); } },
+          h("b", {}, "独立信源 " + indep + " 个"), "（" + same.length + " 篇与本条证据内容近似，MinHash 判为同源，只算一个信源，点击展开）")
+          : h("div", { class: "foldbar static" }, h("b", {}, "独立信源 " + indep + " 个"), nfold ? "（检索到 " + pool + " 条证据，其中 " + nfold + " 条与别的来源近似，已合并计数）" : "（检索到 " + pool + " 条证据，互不重复）"),
+        fold));
+      if ((v.label === "outdated" || v.label === "refuted") && c.sources && c.sources.length) note.append(commentBox(c, ev));
+      if (c.freshness && c.freshness.evidence_year && c.freshness.community_year) {
+        note.append(h("p", { class: "evsrc" }, "时效对照：社区内容最后更新于 " + c.freshness.community_year + " 年，证据发布于 " + c.freshness.evidence_year + " 年。"));
       }
-      if (v.advocate || v.skeptic) {
-        note.append(h("h4", {}, "取证记录"),
-          v.advocate ? h("p", { class: "dbt" }, "支持方找到：" + v.advocate.quote) : h("p", { class: "dbt" }, "支持方：没有找到直接支持的原文。"),
-          v.skeptic ? h("p", { class: "dbt" }, "反驳方找到：" + v.skeptic.quote) : h("p", { class: "dbt" }, "反驳方：没有找到直接反驳的原文。"));
-      }
-      if (c.sources && c.sources.length) note.append(h("h4", {}, "知乎上的来源（" + c.sources.length + "）"),
-        h("ul", { class: "srcs" }, ...c.sources.map((s) => h("li", {},
-          h("a", { href: safeUrl(s.url), target: "_blank", rel: "noopener noreferrer" }, s.title),
-          "，" + s.author + (s.badge ? "（" + s.badge + "）" : "") + "，" + (ROLE[s.role] || "旁观者") + "，" + s.votes + " 赞，权威度 " + s.authority + "/4",
-          s.echo ? h("span", { class: "echo" }, "，与其他来源内容高度相似") : null))));
-    };
-    const lvl = { high: 3, medium: 2, low: 1 }[v.confidence && v.confidence.level] || 0;
-    const btn = h("button", { onclick: open, "aria-expanded": "false", "aria-controls": uid },
-      h("span", { class: "ct" }, c.text),
-      h("span", { class: "tagline" }, checked ? "事实论断，已核查" : isFact ? "事实论断，本次未核查" : "不适用事实核查"),
-      h("span", { class: "st" }, checked ? stamp(v.label) : softStamp(isFact ? "skipped" : c.kind),
-        checked && lvl ? h("span", { class: "dots", title: (v.confidence.reasons || []).join("，") }, "可信度 ", h("b", {}, "●".repeat(lvl) + "○".repeat(3 - lvl))) : null));
-    const el = h("div", { class: "claim " + (checked ? "u-" + v.label : "") }, btn, note);
-    rows[c.id] = { el, open, note };
-    return el;
-  }
-// 回流社区：把核查结果变成一条带出处的补充评论。文字由模板拼接，引文取自已核对的原文，不经过大模型；是否发布由用户决定。
+    }
+    if (v.advocate || v.skeptic) {
+      note.append(h("h4", {}, "取证记录"),
+        v.advocate ? h("p", { class: "dbt" }, "支持方找到：" + v.advocate.quote) : h("p", { class: "dbt" }, "支持方：没有找到直接支持的原文。"),
+        v.skeptic ? h("p", { class: "dbt" }, "反驳方找到：" + v.skeptic.quote) : h("p", { class: "dbt" }, "反驳方：没有找到直接反驳的原文。"));
+    }
+    if (c.sources && c.sources.length) note.append(h("h4", {}, "知乎上的来源（" + c.sources.length + "）"),
+      h("ul", { class: "srcs" }, ...c.sources.map((s) => h("li", {},
+        h("a", { href: safeUrl(s.url), target: "_blank", rel: "noopener noreferrer" }, s.title),
+        "，" + s.author + (s.badge ? "（" + s.badge + "）" : "") + "，" + (ROLE[s.role] || "旁观者") + "，" + s.votes + " 赞，权威度 " + s.authority + "/4",
+        s.echo ? h("span", { class: "echo" }, "，与其他来源内容高度相似") : null))));
+  };
+  const lvl = { high: 3, medium: 2, low: 1 }[v.confidence && v.confidence.level] || 0;
+  const btn = h("button", { onclick: open, "aria-expanded": "false", "aria-controls": uid },
+    h("span", { class: "ct" }, c.text),
+    h("span", { class: "tagline" }, checked ? "事实论断，已核查" : isFact ? "事实论断，本次未核查" : "不适用事实核查"),
+    h("span", { class: "st" }, checked ? stamp(v.label) : softStamp(isFact ? "skipped" : c.kind),
+      checked && lvl ? h("span", { class: "dots", title: (v.confidence.reasons || []).join("，") }, "可信度 ", h("b", {}, "●".repeat(lvl) + "○".repeat(3 - lvl))) : null));
+  const el = h("div", { class: "claim " + (checked ? "u-" + v.label : "") }, btn, note);
+  rows[c.id] = { el, open, note };
+  return el;
+}
+
 function commentBox(c, ev) {
   const t = "补充一个可以核对的信息：关于「" + trimEnd(c.text) + "」，" + (ev.year ? ev.year + " 年的" : "") + "公开资料原文是「" + cutText(ev.quote, 140) + "」"
     + (c.verdict.label === "outdated" ? "，这个说法可能已经过时。" : "，与这个说法不一致。") + "来源：" + ev.title + " " + ev.url + " 供参考，以原文为准。";
@@ -214,30 +388,89 @@ function commentBox(c, ev) {
   const b = h("button", { class: "linkbtn", "aria-expanded": "false", onclick: () => { box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); } }, "生成一条带出处的补充评论");
   return h("div", { class: "cmt" }, b, box);
 }
+
 function view(r, notice, focus) {
   const rows = {};
+  const stanceEls = {};
+  const claimsById = {};
+  r.stances.forEach((s) => s.claims.forEach((c) => (claimsById[c.id] = c)));
   const stCol = {}; r.stances.forEach((s, i) => (stCol[s.id] = STANCE_COLORS[i % 4]));
   const { cnt, n } = tallyOf(r);
   const skipped = r.stats.facts - r.stats.verified;
 
   const claimEl = (c) => makeClaim(c, rows);
-  const jump = (id) => { const x = rows[id]; if (!x) return; x.el.scrollIntoView({ behavior: "smooth", block: "center" }); if (x.note.hidden) x.open(); x.el.classList.add("hl-row"); setTimeout(() => x.el.classList.remove("hl-row"), 1700); };
+  const jump = (id) => {
+    const x = rows[id]; if (!x) return;
+    // 如果当前开启了立场筛选且目标在其他立场，自动解除筛选
+    applyStanceFilter("");
+    x.el.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (x.note.hidden) x.open();
+    x.el.classList.add("hl-row");
+    setTimeout(() => x.el.classList.remove("hl-row"), 1700);
+  };
+
+  let activeStance = "";
+  const filterBar = h("div", { class: "stance-filter-bar", hidden: true });
+  const applyStanceFilter = (sid) => {
+    activeStance = activeStance === sid ? "" : sid;
+    Object.entries(stanceEls).forEach(([id, el]) => el.classList.toggle("dimmed", Boolean(activeStance && id !== activeStance)));
+    document.querySelectorAll(".viz .viz-row[data-stance]").forEach((g) => g.classList.toggle("on", activeStance && g.getAttribute("data-stance") === activeStance));
+    if (activeStance) {
+      const st = r.stances.find((s) => s.id === activeStance);
+      filterBar.hidden = false;
+      filterBar.replaceChildren(
+        h("span", {}, "当前聚焦立场：「" + (st ? st.label : "") + "」"),
+        h("button", { type: "button", class: "linkbtn", onclick: () => applyStanceFilter("") }, "显示全部立场"));
+      stanceEls[activeStance] && stanceEls[activeStance].scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      filterBar.hidden = true;
+    }
+  };
+
+  const applyPremiseRule = (rule) => {
+    const act = new Set((rule && rule.active_claims) || []);
+    const caut = new Set((rule && rule.caution_claims) || []);
+    const inact = new Set((rule && rule.inactive_claims) || []);
+    Object.entries(rows).forEach(([cid, { el }]) => {
+      el.classList.toggle("p-active", act.has(cid));
+      el.classList.toggle("p-caution", caut.has(cid));
+      el.classList.toggle("p-inactive", inact.has(cid));
+    });
+  };
 
   const roleCnt = {}; r.stances.forEach((s) => Object.entries(s.roles || {}).forEach(([k, v]) => (roleCnt[k] = (roleCnt[k] || 0) + v)));
   const roleTotal = Object.values(roleCnt).reduce((a, b) => a + b, 0) || 1, roleKeys = ROLE_ORDER.filter((k) => roleCnt[k]);
   const ind = r.independence || { sources: 0, independent: 0, echo: 0 };
+  const metaAlerts = (r.community_meta && r.community_meta.alerts) || [];
+
+  const stanceSections = r.stances.map((s) => {
+    const sec = h("section", { class: "stance", id: "st-" + s.id },
+      h("h3", {}, s.label, h("em", {}, "占比约 " + Math.round(s.share * 100) + "%")),
+      h("p", { class: "sum" }, s.summary),
+      h("p", { class: "roles" }, "发声者：" + Object.entries(s.roles || {}).map(([k, v]) => (ROLE[k] || k) + " " + v).join("，")),
+      ...s.claims.map(claimEl));
+    stanceEls[s.id] = sec;
+    return sec;
+  });
+
+  const premBox = r.premises ? buildPremiseBox(r.premises, claimsById, jump, applyPremiseRule) : null;
 
   mount(
-    h("a", { class: "back", href: "#/" }, "返回首页"),
+    h("div", { class: "back-bar" },
+      h("a", { class: "back", href: "#/" }, "← 返回首页"),
+      h("a", { class: "back", href: "#/zhihu/r/" + r.id }, "在知乎主站实景中预览 →")),
     h("h1", { class: "rt" }, r.topic),
-    h("div", { class: "meta" }, "基于 " + r.stats.sources + " 条知乎内容，生成于 " + ymd(r.created_at) + "，用时 " + r.stats.seconds + " 秒"),
+    h("div", { class: "meta" }, "基于 " + r.stats.sources + " 条知乎内容" + (r.stats.question_answers ? "（含母问题直连 " + r.stats.question_answers + " 条）" : "") + "，生成于 " + ymd(r.created_at) + "，用时 " + r.stats.seconds + " 秒"),
     notice ? h("div", { class: "notice" }, notice) : null,
     r.stats.partial ? h("div", { class: "notice" }, "部分检索或核查因接口繁忙未完成，结果不完整，可稍后重新体检。") : null,
+    ...metaAlerts.map((a) => h("div", { class: "meta-alert" }, a)),
     h("div", { class: "verdictline" }, r.conclusion.headline),
     h("ul", { class: "tips" }, ...r.conclusion.bullets.map((b) => h("li", {}, b))),
-    shareBtn(() => shareImage({ id: r.id, title: r.topic, sub: "基于 " + r.stats.sources + " 条知乎内容，" + ymd(r.created_at), headline: r.conclusion.headline,
-      tally: { cnt, n }, stances: r.stances.map((x) => ({ label: x.label, share: x.share, roles: x.roles })), itemsTitle: "高光核查",
-      items: highlights(r), url: location.origin + "/#/r/" + r.id })),
+    h("div", { class: "action-row" },
+      shareBtn(() => shareImage({ id: r.id, title: r.topic, sub: "基于 " + r.stats.sources + " 条知乎内容，" + ymd(r.created_at), headline: r.conclusion.headline,
+        tally: { cnt, n }, stances: r.stances.map((x) => ({ label: x.label, share: x.share, roles: x.roles })), itemsTitle: "高光核查",
+        items: highlights(r), url: location.origin + "/#/r/" + r.id })),
+      h("a", { class: "btn ghost sm", href: "#/zhihu/r/" + r.id }, "在主站实景中预览")),
 
     h("div", { class: "overview" },
       h("div", {}, h("h3", {}, "核查结果"), n ? tallyBar(cnt, n) : h("div", { class: "tally" }),
@@ -253,46 +486,45 @@ function view(r, notice, focus) {
     r.flags.length ? h("div", { class: "attn" }, h("b", {}, "需要留意的论断"),
       h("ul", { class: "tips" }, ...r.flags.map((f) => h("li", {}, stamp(f.label), " ", h("button", { onclick: () => jump(f.claim_id) }, trimEnd(f.text)), "：" + f.reason)))) : null,
 
+    premBox,
+
     h("h2", { class: "sec" }, "观点分布"),
     h("p", { class: "sub" }, "长度代表该立场下论断的加权占比，点击跳转到对应段落。"),
     h("div", { class: "spectrum" }, ...r.stances.map((s) => h("a", { href: "#/r/" + r.id, style: `width:${s.share * 100}%;background:${stCol[s.id]}`, title: s.label,
       onclick: (e) => { e.preventDefault(); const t = document.getElementById("st-" + s.id); t && t.scrollIntoView({ behavior: "smooth" }); } }, Math.round(s.share * 100) + "%"))),
     h("div", { class: "legend" }, ...r.stances.map((s) => h("span", {}, h("i", { style: "background:" + stCol[s.id] }), s.label))),
 
-    matrixSection(r),
-    driftSection(r),
-    ...r.stances.map((s) => h("section", { class: "stance", id: "st-" + s.id },
-      h("h3", {}, s.label, h("em", {}, "占比约 " + Math.round(s.share * 100) + "%")),
-      h("p", { class: "sum" }, s.summary),
-      h("p", { class: "roles" }, "发声者：" + Object.entries(s.roles || {}).map(([k, v]) => (ROLE[k] || k) + " " + v).join("，")),
-      ...s.claims.map(claimEl))),
+    matrixSection(r, applyStanceFilter),
+    filterBar,
+    driftSection(r, jump),
+    ...stanceSections,
     h("p", { class: "rule-note" }, "核对规则：只有引用了真实检索到的来源，并且引用文字由程序从来源原文中按句取出的论断，才会被判为有据、已过时或有反例。其余一律是无法判断。点击任意论断，可以查看来源原文和知乎上的出处。"));
   if (focus) jump(focus);
 }
 
-function matrixSection(r) {
-  const m = roleMatrix(r.stances);
+function matrixSection(r, onPickStance) {
+  const m = roleMatrix(r.stances, onPickStance);
   if (!m.svg) return null;
   return h("section", { class: "vizsec" }, h("h2", { class: "sec" }, "谁在说：立场 × 作者身份"),
-    h("p", { class: "sub" }, "每根条是一个立场背后发声者的身份构成（按来源被引用次数计，身份由模型依据认证文案与文风判断，可能有误差）。"),
+    h("p", { class: "sub" }, "点击任意立场条可高亮筛选该立场下的论断；身份由模型依据认证文案与文风判断，可能有误差。"),
     m.svg,
     h("div", { class: "legend" }, ...m.legend.map((l) => h("span", {}, h("i", { style: "background:" + l.color }), l.name + " " + l.n))),
     m.insight ? h("p", { class: "insight" }, m.insight) : null);
 }
-function driftSection(r) {
+
+function driftSection(r, onJumpClaim) {
   const items = [];
   r.stances.forEach((st) => st.claims.forEach((c) => {
     const e = c.verdict && c.verdict.evidence;
     if (c.kind === "fact" && c.verdict && c.verdict.label === "outdated" && e && e.year && c.sources.length)
-      items.push({ text: c.text, years: c.sources.map((x) => x.year).filter(Boolean), evYear: e.year, evTitle: e.title });
+      items.push({ claimId: c.id, text: c.text, years: c.sources.map((x) => x.year).filter(Boolean), evYear: e.year, evTitle: e.title });
   }));
-  const svg = driftAxis(items.slice(0, 3));
+  const svg = driftAxis(items.slice(0, 3), onJumpClaim);
   if (!svg) return null;
   return h("section", { class: "vizsec" }, h("h2", { class: "sec" }, "观点时间漂移轴"),
-    h("p", { class: "sub" }, "说法在知乎上是哪年写的，推翻它的证据是哪年出的。"), svg,
+    h("p", { class: "sub" }, "说法在知乎上是哪年写的，推翻它的证据是哪年出的；点击任意一条直接定位并展开原文抽屉。"), svg,
     h("div", { class: "legend" }, h("span", {}, h("i", { class: "dot" }), "知乎上的相关来源（按更新年份）"), h("span", {}, h("i", { class: "dia" }), "判定所引用的证据"), h("span", {}, h("i", { class: "dash" }), "说法被更新的节点")));
 }
-
 
 // ---------- 审计台 ----------
 const AMODES = {
@@ -300,7 +532,6 @@ const AMODES = {
   ai: { t: "审计 AI 回答", d: "粘贴任意 AI 的回答，评估它的论断有多少能找到出处。", ph: "粘贴 AI 的回答（30-3000 字）" },
   draft: { t: "答前自检", d: "发布回答前粘贴草稿，看哪些事实没有依据、哪些已过时。我们只检查，不代写。", ph: "粘贴你的回答草稿（30-3000 字）" },
 };
-// 划词核查书签：选中文字后点书签，文字经网址的 # 片段带过来（片段不会发给服务器），填好后由用户点「开始审计」
 const bookmarklet = () => "javascript:(()=>{const t=String(getSelection()).trim().slice(0,3000);if(t.length<30){alert('请先选中至少 30 个字');return}open('" + location.origin + "/#/audit/ai/'+encodeURIComponent(t))})()";
 function auditHome(mode = "zhida", prefill = "") {
   const m = AMODES[mode];
@@ -351,16 +582,27 @@ async function streamAudit(body, on) {
 }
 function progressBox(title) {
   const steps = h("ul", { class: "steps" }), fill = h("i"), live = h("div", { class: "live" }); let last = "";
+  const liveRows = {};
   const el = h("div", { class: "prog" }, h("h2", {}, title), h("div", { class: "bar" }, fill), steps, live);
   const on = (ev) => {
     if (ev.type === "step") { fill.style.width = ev.pct + "%"; if (ev.msg !== last) { steps.append(h("li", {}, ev.msg)); last = ev.msg; } }
-    else if (ev.type === "claim") { fill.style.width = ev.pct + "%"; live.append(h("div", { class: "lrow" }, h("span", { class: "lt" }, ev.claim.text), stamp(ev.claim.label, "drop"))); }
+    else if (ev.type === "claim") {
+      fill.style.width = ev.pct + "%";
+      const c = ev.claim;
+      if (c.verdict) {
+        const node = makeClaim({ id: c.id, text: c.text, kind: "fact", verdict: c.verdict, sources: c.sources || [] }, liveRows);
+        const s = node.querySelector(".stamp"); if (s) s.classList.add("drop");
+        live.append(node);
+      } else {
+        live.append(h("div", { class: "lrow" }, h("span", { class: "lt" }, c.text), stamp(c.label, "drop")));
+      }
+    }
   };
   return { el, on };
 }
 async function auditRun(body) {
   const my = epoch, pb = progressBox(AMODES[body.mode].t);
-  mount(pb.el, h("p", { class: "sub" }, "每一步都基于真实检索，通常需要 1–2 分钟，核查完一条会立即显示。"));
+  mount(pb.el, h("p", { class: "sub" }, "每一步都基于真实检索，通常需要 1–2 分钟，核查完一条会立即显示并可点开查看原文。"));
   try {
     const r = await streamAudit(body, pb.on);
     if (my !== epoch) return;
@@ -412,7 +654,7 @@ function pkView(A, B) {
   const bar = (r, side) => h("div", { class: "pkcol " + side }, h("h3", {}, r.mode_label), h("p", { class: "sub" }, r.mode === "plain" ? "由外接大模型直接作答，不检索、不引用。" : "回答时间 " + ymd(r.created_at)),
     tallyBar(r.stats.counts || {}, r.stats.verified || 0), h("div", { class: "legend" }, ...CHECKED.filter((k) => (r.stats.counts || {})[k]).map((k) => h("span", {}, h("i", { style: "background:" + V[k].c }), V[k].t + " " + r.stats.counts[k]))));
   const rowsA = {}, rowsB = {};
-  mount(h("a", { class: "back", href: "#/pk" }, "返回双栏 PK"), h("h1", { class: "rt" }, A.question || A.topic),
+  mount(h("a", { class: "back", href: "#/pk" }, "← 返回双栏 PK"), h("h1", { class: "rt" }, A.question || A.topic),
     h("div", { class: "meta" }, "同一问题、同一套核查引擎；结果只反映本次一次回答，不代表两个系统的整体水平。回答越具体，可核查的论断越多，也越难条条找到公开出处，所以要把论断数和可追溯率放在一起看。"),
     h("div", { class: "pkgrid" }, bar(A, "l"), bar(B, "r")),
     h("table", { class: "pktab" }, h("thead", {}, h("tr", {}, h("th", {}, A.mode_label), h("th", {}, ""), h("th", {}, B.mode_label))), h("tbody", {}, ...rows)),
@@ -433,7 +675,6 @@ function rewriteBox(w) {
 function auditView(r) {
   const rows = {}, st = r.stats, cnt = st.counts || {}, n = st.verified;
   const jump = (id) => { const x = rows[id]; if (!x) return; x.el.scrollIntoView({ behavior: "smooth", block: "center" }); if (x.note.hidden) x.open(); x.el.classList.add("hl-row"); setTimeout(() => x.el.classList.remove("hl-row"), 1700); };
-  // 原文标注：按位置切片，核查过的论断加下划线，点击跳转
   const spans = r.claims.filter((c) => c.span && c.verdict && c.kind === "fact" && !c.verdict.skipped).sort((a, b) => a.span[0] - b.span[0]);
   const parts = [], chars = [...r.input_text], cut = (i, j) => chars.slice(i, j).join(""); let pos = 0;
   spans.forEach((c) => {
@@ -445,15 +686,19 @@ function auditView(r) {
   parts.push(cut(pos));
   const rate = st.traceable_rate == null ? "—" : Math.round(st.traceable_rate * 100) + "%";
   mount(
-    h("a", { class: "back", href: "#/audit" }, "返回审计台"),
+    h("div", { class: "back-bar" },
+      h("a", { class: "back", href: "#/audit" }, "← 返回审计台"),
+      h("a", { class: "back", href: "#/zhihu/a/" + r.id }, "在知乎主站实景中预览 →")),
     h("h1", { class: "rt" }, r.topic),
     h("div", { class: "meta" }, r.mode_label + "，生成于 " + ymd(r.created_at) + "，用时 " + st.seconds + " 秒" + (r.question ? "，问题：" + r.question : "")),
     st.partial ? h("div", { class: "notice" }, "部分论断因接口繁忙未能核查，结果不完整，可稍后重新审计。") : null,
     h("div", { class: "verdictline" }, r.conclusion.headline),
     h("ul", { class: "tips" }, ...r.conclusion.bullets.map((b) => h("li", {}, b))),
-    shareBtn(() => shareImage({ id: r.id, title: r.topic, sub: r.mode_label + "，" + ymd(r.created_at), headline: r.conclusion.headline,
-      big: { v: rate, l: "事实论断可追溯率（" + (st.supported || 0) + "/" + n + "）" }, tally: { cnt, n }, itemsTitle: r.mode === "draft" ? "修改建议" : "需要留意",
-      items: r.advice.slice(0, 4).map((a) => ({ label: a.label, text: a.text, note: a.action })), url: location.origin + "/#/a/" + r.id })),
+    h("div", { class: "action-row" },
+      shareBtn(() => shareImage({ id: r.id, title: r.topic, sub: r.mode_label + "，" + ymd(r.created_at), headline: r.conclusion.headline,
+        big: { v: rate, l: "事实论断可追溯率（" + (st.supported || 0) + "/" + n + "）" }, tally: { cnt, n }, itemsTitle: r.mode === "draft" ? "修改建议" : "需要留意",
+        items: r.advice.slice(0, 4).map((a) => ({ label: a.label, text: a.text, note: a.action })), url: location.origin + "/#/a/" + r.id })),
+      h("a", { class: "btn ghost sm", href: "#/zhihu/a/" + r.id }, "在主站实景中预览")),
     h("div", { class: "overview" },
       h("div", {}, h("h3", {}, "可追溯率"), h("div", { class: "bignum" }, rate),
         h("p", {}, "核查了 " + n + " 条事实论断，其中 " + (st.supported || 0) + " 条找到了可核对的出处。")),
@@ -469,25 +714,23 @@ function auditView(r) {
     h("p", { class: "rule-note" }, "核对规则与话题体检相同：引用文字由程序从来源原文中按句取出并核对，没有出处的论断一律标为无法判断。结果由 AI 辅助生成，仅供参考。"));
 }
 
-
-// ---------- 认知长图（纯前端 canvas，不上传任何内容）----------
+// ---------- 认知长图（纯前端 canvas，固定使用典雅浅宣纸配色，暗房模式下亦清晰可印） ----------
 function shareImage(d) {
-  const W = 750, P = 48, css = getComputedStyle(document.documentElement);
-  const col = (k) => css.getPropertyValue("--" + k).trim() || "#666";
+  const W = 750, P = 48;
+  const PAL = { ink: "#10213f", ink2: "#455269", mute: "#768196", link: "#0a62f0", ok: "#0b8a62", old: "#b86e00", bad: "#c4301c", dis: "#6448c9", unk: "#7d8797" };
+  const col = (k) => PAL[k] || "#666";
   const SERIF = '"Songti SC","Noto Serif SC",serif', SANS = '"PingFang SC","Noto Sans SC",sans-serif';
   const build = (ctx, draw) => {
     let y = 0;
     const wrap = (t, size, font, maxw, weight = 400, lines = 99) => {
       ctx.font = `${weight} ${size}px ${font}`;
       const wd = (x) => ctx.measureText(x).width;
-      // 数字和英文单词不拆行；过长的（网址）才逐字拆
       const toks = (t.match(/[A-Za-z0-9.%+\-]+|[\s\S]/gu) || []).flatMap((k) => (wd(k) > maxw * 0.6 ? [...k] : [k]));
       const flow = (mw) => {
         const out = []; let cur = "";
         for (const k of toks) {
-          // 行首不放收尾标点：宁可让它略微悬出右边界
           if (cur && wd(cur + k) > mw && !/^[，。、；：？！」』》）”’…%]$/.test(k)) {
-            const open = (cur.match(/[（「『《“‘(]+$/) || [""])[0], keep = open.length < cur.length ? open : ""; // 行尾不留左括号，带到下一行
+            const open = (cur.match(/[（「『《“‘(]+$/) || [""])[0], keep = open.length < cur.length ? open : "";
             out.push(keep ? cur.slice(0, -keep.length) : cur); cur = keep + (k.trim() ? k : "");
           } else cur += k;
         }
@@ -495,7 +738,6 @@ function shareImage(d) {
         return out;
       };
       let out = flow(maxw);
-      // 末行只剩一两个字时收窄重排，避免孤字
       for (let mw = maxw; out.length > 1 && [...out[out.length - 1]].length <= 2 && mw > maxw * 0.8; ) { mw -= size; const o2 = flow(mw); if (o2.length > out.length) break; out = o2; }
       if (out.length > lines) { out.length = lines; let l = out[lines - 1]; while (l && wd(l + "…") > maxw) l = l.slice(0, -1); out[lines - 1] = l + "…"; }
       return out;
@@ -515,9 +757,8 @@ function shareImage(d) {
     y += 40; text("真知镜 · 认知长图　每个结论，都有出处", 24, SANS, col("mute"), 600); y += 18;
     text(d.title, 50, SERIF, col("ink"), 700, P, W - 2 * P, 1.35, 4); y += 12;
     text(d.sub, 22, SANS, col("mute")); y += 22;
-    if (draw) { ctx.fillStyle = col("ink"); ctx.fillRect(P, y, 5, 0); }
     const y0 = y;
-    const n = text(d.headline, 30, SERIF, col("ink"), 700, P + 20, W - 2 * P - 20, 1.55);
+    text(d.headline, 30, SERIF, col("ink"), 700, P + 20, W - 2 * P - 20, 1.55);
     if (draw) { ctx.fillStyle = col("link"); ctx.fillRect(P, y0 + 10, 5, y - y0 - 6); }
     y += 26;
     if (d.big) { text(d.big.v, 84, SERIF, col("ink"), 700, P, 400, 1.2); text(d.big.l, 22, SANS, col("mute")); y += 16; }
@@ -565,7 +806,7 @@ function shareImage(d) {
     y += 28; const qy = y;
     const qr = qrMatrix(d.url);
     if (draw && qr) {
-      const c = Math.floor(132 / (qr.length + 2)), off = Math.floor((132 - c * qr.length) / 2); // 整数像素，保证扫码清晰
+      const c = Math.floor(132 / (qr.length + 2)), off = Math.floor((132 - c * qr.length) / 2);
       ctx.fillStyle = "#fff"; ctx.fillRect(P, qy, 132, 132); ctx.fillStyle = "#10213f";
       qr.forEach((row, j) => row.forEach((v, i) => v && ctx.fillRect(P + off + i * c, qy + off + j * c, c, c)));
     }
@@ -585,18 +826,17 @@ function shareImage(d) {
   const page = $("#app").firstChild, my = epoch;
   return new Promise((done) => cv.toBlob((b) => {
     done();
-    if (!b || my !== epoch || page !== $("#app").firstChild) return; // 生成期间已切到别的页面，不再弹出
+    if (!b || my !== epoch || page !== $("#app").firstChild) return;
     const url = URL.createObjectURL(b);
     const close = () => { URL.revokeObjectURL(url); ov.remove(); removeEventListener("keydown", esc); removeEventListener("hashchange", close); };
     const esc = (e) => e.key === "Escape" && close();
     addEventListener("keydown", esc); addEventListener("hashchange", close);
     const ov = h("div", { class: "overlay", onclick: (e) => e.target === ov && close() },
       h("div", { class: "sheet" }, h("img", { src: url, alt: "认知长图预览" }),
-        h("div", { class: "acts" }, h("a", { class: "btn", href: url, download: "真知镜-" + d.id + ".png" }, "保存图片"), h("button", { class: "btn ghost", onclick: close }, "关闭"))));
+        h("div", { class: "acts" }, h("a", { class: "btn sm", href: url, download: "真知镜-" + d.id + ".png" }, "保存图片"), h("button", { class: "btn sm ghost", onclick: close }, "关闭"))));
     document.body.append(ov);
   }, "image/png"));
 }
-// 海报高光：优先挑已过时、有反例，再补有据，尽量红绿都有
 function highlights(r) {
   const all = [];
   r.stances.forEach((st) => st.claims.forEach((c) => { if (c.kind === "fact" && c.verdict && !c.verdict.skipped && c.verdict.evidence) all.push(c); }));
@@ -608,18 +848,16 @@ function highlights(r) {
   for (const c of all) if (pick.length < 3 && !pick.includes(c) && ["outdated", "refuted", "supported"].includes(c.verdict.label)) pick.push(c);
   return pick.slice(0, 3).map((c) => { const e = c.verdict.evidence; return { label: c.verdict.label, text: c.text, quote: e.quote, src: e.title, year: e.year }; });
 }
-
 const shareBtn = (fn) => {
   const b = h("button", { class: "btn ghost sharebtn", onclick: async () => {
-    b.disabled = true; b.textContent = "生成中…"; await new Promise((r) => setTimeout(r, 30)); // 先让按钮状态画出来
+    b.disabled = true; b.textContent = "生成中…"; await new Promise((r) => setTimeout(r, 30));
     try { await fn(); b.textContent = "生成认知长图"; } catch { b.textContent = "生成失败，点此重试"; }
     b.disabled = false;
   } }, "生成认知长图");
   return b;
 };
 
-
-// ---------- 我的镜（知乎登录后读取收藏，只在本次会话内使用，不保存）----------
+// ---------- 我的镜 ----------
 async function meHome() {
   const st = await jget("/api/auth/status").catch(() => ({ enabled: false }));
   if (!st.enabled) return mount(h("div", { class: "err" }, h("b", {}, "「我的镜」尚未开放。"), h("p", {}, h("a", { href: "#/" }, "返回首页"))));
@@ -656,7 +894,7 @@ async function meHome() {
     } catch { fail("连接中断，请重试。"); } finally { btn.disabled = false; }
   };
   const btn = h("button", { class: "btn", onclick: start }, "开始体检我的收藏");
-  mount(h("a", { class: "back", href: "#/" }, "返回首页"), h("h1", { class: "rt" }, "我的镜"),
+  mount(h("a", { class: "back", href: "#/" }, "← 返回首页"), h("h1", { class: "rt" }, "我的镜"),
     h("div", { class: "meta" }, "已登录：" + (st.user.fullname || "知乎用户") + "　", h("button", { class: "linkbtn", onclick: logout }, "退出登录")),
     h("p", { class: "sub" }, "读取你近期的收藏，核对其中可能已过时的事实。结果只在本页显示，不保存。"), btn,
     h("div", { class: "prog" }, h("div", { class: "bar" }, fill), steps, live), out);
@@ -667,7 +905,7 @@ function mirrorView(root, r) {
     h("div", { class: "verdictline" }, "读取了 " + r.total + " 条收藏，核对了 " + r.checked + " 条里的事实，发现 " + r.alerts.length + " 条需要留意。"),
     h("div", { class: "overview" },
       h("div", {}, h("h3", {}, "来源多样性（仅供参考）"), h("div", { class: "bignum" }, lv),
-        h("p", {}, "涉及 " + d.topics.length + " 类主题、" + d.authors + " 位作者；最多的作者占 " + Math.round(d.top_author_share * 100) + "%。这是对收藏分布的粗略描述，不代表你的阅读习惯好坏。"),
+        h("p", {}, "涉及 " + d.topics.length + " 类主题、" + d.authors + " 位作者；最多的作者占 " + Math.round(d.top_author_share * 100) + "%。"),
         h("div", { class: "legend" }, ...d.topics.map(([t, n]) => h("span", {}, t + " " + n)))),
       h("div", {}, h("h3", {}, "收藏的时间"), h("div", { class: "bignum" }, Math.round(r.old_share * 100) + "%"), h("p", {}, "是两年前或更早的内容，其中的数据与政策更容易过时。"))),
     r.alerts.length ? h("div", {}, h("h2", { class: "sec" }, "可能已过时的收藏"),
@@ -679,7 +917,8 @@ function mirrorView(root, r) {
       h("ul", { class: "hot" }, ...r.thin.map((t) => h("li", {}, h("button", { onclick: () => (location.hash = "#/q/" + encodeURIComponent(t.title)) }, t.title), h("span", {}, "深度体检"))))) : null,
     h("p", { class: "rule-note" }, "只读取公开范围内的近期收藏，且最多 50 条。结果由 AI 辅助生成，仅供参考。")].filter(Boolean));
 }
-// ---------- 现场骗一骗它：直接调用线上的引用核对函数 ----------
+
+// ---------- 现场骗一骗它 ----------
 const LAB_TEXT = "国家统计局发布的数据显示，2023年全国居民人均可支配收入达到39218元，比上年名义增长6.3%，扣除价格因素实际增长6.1%。";
 const LAB = [
   ["原样引用", "2023年全国居民人均可支配收入达到39218元，比上年名义增长6.3%"],
@@ -700,7 +939,7 @@ function guardLab() {
       const r = await fetch("/api/guard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: src.value, quote: q.value }) });
       if (!r.ok) throw new Error();
       const d = await r.json(); if (my !== seq) return;
-      const t = [...src.value]; // 服务端按字符计位，与 JS 的 UTF-16 下标对齐
+      const t = [...src.value];
       out.replaceChildren(...[h("span", { class: "stamp " + (d.ok ? "s-supported" : "s-refuted") }, d.ok ? "放行" : "拒绝"), h("span", { class: "why" }, d.reason),
         d.ok ? h("div", { class: "evq" }, t.slice(0, d.span[0]).join(""), h("mark", {}, t.slice(...d.span).join("")), t.slice(d.span[1]).join("")) : null].filter(Boolean));
     } catch { if (my === seq) out.replaceChildren(h("p", { class: "sub" }, "核对服务暂时无法访问，请稍后再试。")); }
@@ -715,7 +954,6 @@ function guardLab() {
 
 // ---------- 评测与方法论 ----------
 const TAGN = { plain: "有据的常识与新闻", rumor: "谣言 / 有反例", outdated: "已过时", fabricated: "编造的具体数字", entity: "实体混淆陷阱" };
-// 模型和检索都有随机性，同一评测集多跑几次，连同较差的结果一起公开
 function rerunTable(d, pctv) {
   if (!(d.reruns || []).length) return null;
   const all = [{ label: "第 " + d.metrics.round + " 轮（正式）", metrics: d.metrics, miss: d.rows.filter((r) => !r.ok).map((r) => r.id) }, ...d.reruns];
@@ -741,7 +979,7 @@ async function evalPage() {
     ["实体不对齐拦截", m.entity_guard ? m.entity_guard.mismatch_blocked : "—", m.entity_guard ? "正确放行 " + m.entity_guard.match_passed : ""]];
   const miss = d.rows.filter((r) => !r.ok);
   const lab = (k) => (V[k] ? V[k].t : k);
-  mount(h("a", { class: "back", href: "#/" }, "返回首页"), h("h1", { class: "rt" }, "评测与方法论"),
+  mount(h("a", { class: "back", href: "#/" }, "← 返回首页"), h("h1", { class: "rt" }, "评测与方法论"),
     h("div", { class: "meta" }, "第 " + (m.round || "?") + " 轮 · " + (m.date || "") + " · " + m.total + " 条人工标注论断 · 真实知乎接口 + 真实大模型 · 用时 " + m.seconds + " 秒"),
     h("p", { class: "lead" }, "我们把评测集、指标、复跑结果和全部错例公开在产品里。没做对的，在下面逐条复盘。"),
     h("div", { class: "cards" }, ...cards.map(([t, v, n]) => h("div", { class: "card" }, h("div", { class: "cl" }, t), h("div", { class: "cv" }, v), h("div", { class: "cn" }, n)))),
@@ -755,7 +993,7 @@ async function evalPage() {
     h("ol", { class: "how" },
       h("li", {}, h("b", {}, "模型只选句子编号，不写引用。"), "证据原文先被切成带编号的句子，模型只能回答「第几句」。"),
       h("li", {}, h("b", {}, "引用由程序取出。"), "程序按编号从来源原文逐字取句，不是模型复述的文字；不相邻的多句用「⋯」连接。"),
-      h("li", {}, h("b", {}, "再定位核对一次。"), "对取出的每一段，在来源原文里重新定位（兼容全半角与标点差异）。找不到就判作废。"),
+      h("li", {}, h("b", {}, "再定位核对一次。"), "对取出的每一段，在来源原文里重新定位（兼容全半角与标点差异，数字逐字一致）。找不到就判作废。"),
       h("li", {}, h("b", {}, "专名必须对得上。"), "论断里用引号 / 书名号标出的名字，必须在引用来源中出现，否则说明说的可能不是同一个对象。"),
       h("li", {}, h("b", {}, "不合格一律降级。"), "任何一步失败，判定强制变成「无法判断」，宁可不说，不说错。"),
       h("li", {}, h("b", {}, "两个模型各判一次。"), "意见相左时降为「有争议」或取更谨慎的一方；「已过时」与「有反例」归为同方向。"),
@@ -771,20 +1009,47 @@ async function evalPage() {
     h("p", { class: "rule-note" }, "标注由项目作者人工完成（依据公开常识与官方信息），评测集不参与线上判定。样本量有限，结果用于说明机制是否有效，不代表在所有话题上的表现；MinHash 与实体拦截两项使用人工构造的合成样本，只衡量机制本身。"));
 }
 
+// ---------- 知乎主站实景入口 ----------
+async function zhihuPage(rid = "") {
+  const my = epoch;
+  mount(h("div", { class: "empty" }, "加载主站实景…"));
+  try {
+    const url = rid ? "/api/zhihu-scenes?rid=" + encodeURIComponent(rid) : "/api/zhihu-scenes";
+    const { items } = await jget(url);
+    if (my !== epoch) return;
+    renderZhihuScenes({ items, mount, copyText, rid });
+  } catch {
+    if (my === epoch) mount(h("div", { class: "err" }, h("b", {}, "找不到对应的实景报告。"), h("p", {}, h("a", { href: "#/zhihu" }, "返回主站实景"))));
+  }
+}
 
 // ---------- 路由 ----------
 const dec = (t) => { try { return decodeURIComponent(t); } catch { return t; } };
 async function route() {
   const hash = location.hash || "#/", my = ++epoch;
-  if (liveES) { liveES.close(); liveES = null; } // 离开生成页就停止旁听，后台任务照常跑完入库
-  document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#/" ? /^#\/($|q\/|r\/)/.test(hash) : hash.startsWith(a.getAttribute("href")) || (a.getAttribute("href") === "#/audit" && hash.startsWith("#/a/"))));
-  const load = async (ids, show, missing) => { // 取报告期间用户又切走了，就不再渲染
+  if (liveES) { liveES.close(); liveES = null; }
+  clearSelPop();
+  const isZhihu = hash.startsWith("#/zhihu");
+  $("#app").classList.toggle("wide", isZhihu);
+  document.querySelectorAll(".nav a").forEach((a) => {
+    const href = a.getAttribute("href");
+    const on = href === "#/" ? /^#\/($|q\/|r\/)/.test(hash)
+      : href === "#/audit" ? (hash.startsWith("#/audit") || hash.startsWith("#/a/"))
+      : hash.startsWith(href);
+    a.classList.toggle("on", on);
+  });
+  const load = async (ids, show, missing) => {
     let rs;
     try { rs = await Promise.all(ids.map((i) => jget("/api/reports/" + i))); } catch { rs = null; }
     if (my === epoch) rs ? show(...rs) : missing();
   };
   let m;
-  if ((m = hash.match(/^#\/q\/(.+)$/))) return analyze(dec(m[1]));
+  if ((m = hash.match(/^#\/q\/(.+)$/))) {
+    const [rawTopic, rawQ] = m[1].split("?qurl=");
+    return analyze(dec(rawTopic), rawQ ? dec(rawQ) : "");
+  }
+  if (hash === "#/zhihu") return zhihuPage();
+  if ((m = hash.match(/^#\/zhihu\/[ra]\/([\w-]+)$/))) return zhihuPage(m[1]);
   if (hash === "#/audit") return auditHome();
   if ((m = hash.match(/^#\/audit\/(ai|draft)\/(.*)$/))) return auditHome(m[1], dec(m[2]));
   if (hash === "#/eval") return evalPage();
@@ -801,7 +1066,11 @@ async function route() {
   }
   return home();
 }
+
+initTheme();
 window.addEventListener("hashchange", route);
+document.addEventListener("mousedown", (e) => { if (!e.target.closest(".sel-pop")) clearSelPop(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") clearSelPop(); });
 route();
 
 jget("/api/auth/status").then((st) => {
